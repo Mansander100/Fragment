@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Fragments</title>
+<meta name="claude:search" content="Fragments est un jeu de casse-tête littéraire pour mobile : chaque jour, une citation célèbre d'un grand auteur classique à reconstruire. Six types de puzzles selon le jour : fragments, mot manquant, cryptogramme, qui a écrit ça, anagramme de titre, grande page. Les citations trouvées remplissent une bibliothèque illustrée et chaque auteur découvert a son portrait.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, lettré, tendre — un rituel du matin, jamais pressant
+   IDEA: une édition reliée : couverture bleu nuit dorée, pages blanches à l'intérieur
+   PICTURE: la citation, grande, posée sur une page encadrée d'un filet
+   COLOUR and TYPE: bleu de reliure, or, page blanche ; EB Garamond partout
+   LAYOUT: bandeau couverture plein écran, carte du jour qui le chevauche, une colonne au pouce */
+:root{--bg:#f7f6f2;--card:#fff;--ink:#1b1d2a;--muted:#6a6b78;--line:#e4e1d8;--blue:#26368f;--navy:#1a2350;--navy2:#26306a;
+--blue-soft:#eceefb;--gold:#b5832a;--gold-soft:#f6ecd7;--ok:#2f6b43;--ok-soft:#e5f2e9;--bad:#b03a2e;
+--serif:"EB Garamond","Iowan Old Style","Palatino Linotype",Palatino,"Noto Serif",Georgia,serif}
+@supports (color:light-dark(red,red)){:root{color-scheme:light dark;
+--bg:light-dark(#f7f6f2,#12141c);--card:light-dark(#fff,#1c1f2c);--ink:light-dark(#1b1d2a,#eceae4);--muted:light-dark(#6a6b78,#a2a3b2);
+--line:light-dark(#e4e1d8,#30344a);--blue:light-dark(#26368f,#a8b6ff);--blue-soft:light-dark(#eceefb,#252a48);--gold:light-dark(#b5832a,#e6b862);
+--gold-soft:light-dark(#f6ecd7,#3a301c);--ok:light-dark(#2f6b43,#86d6a0);--ok-soft:light-dark(#e5f2e9,#1c3626);--bad:light-dark(#b03a2e,#ff9286)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.5 var(--serif);overflow-x:clip}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+button{font:inherit;color:inherit;cursor:pointer}
+/* Barre de défilement maison : un fil doré qui flotte au-dessus de la page, sans rail */
+html,.mbox{scrollbar-width:none}
+::-webkit-scrollbar{width:0;height:0;background:transparent}
+.sbar{position:fixed;right:3px;top:0;width:5px;height:60px;border-radius:5px;background:var(--gold);box-shadow:0 0 0 1px rgba(255,255,255,.25);opacity:0;transition:opacity .5s;z-index:60;pointer-events:none}
+.sbar.on{opacity:.8;transition:opacity .15s}
+.wrap{max-width:560px;margin:0 auto;padding:0 18px 44px}
+.ico{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+/* ---- Couverture (accueil) ---- */
+.hero{position:relative;overflow:hidden;background:radial-gradient(120% 90% at 85% 0%,var(--navy2),var(--navy) 60%);color:#f3efe3;padding:26px 0 92px}
+.hero .wrap{padding-bottom:0;position:relative}
+.hero .q{position:absolute;right:-6px;top:-40px;font-size:220px;line-height:1;color:#e6b862;opacity:.13;font-weight:700;pointer-events:none}
+.hero .frame{position:absolute;inset:12px;border:1px solid rgba(230,184,98,.28);border-radius:4px;pointer-events:none}
+.hero .date{font-size:16px;color:#cfd3ef;font-style:italic}
+.hero h1{margin:2px 0 0;font-size:52px;line-height:1.02;font-weight:600;letter-spacing:.005em}
+.hero h1 span{color:#e6b862}
+.hero .sub{margin:6px 0 18px;color:#cfd3ef;font-size:17px}
+.pills{display:flex;gap:8px;flex-wrap:wrap}
+.pill{display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.14);border-radius:4px;padding:6px 14px 6px 10px;font-size:16px;color:#e9e6dc}
+.pill b{color:#fff;font-size:18px}
+.pill .ico{width:19px;height:19px;color:#e6b862}
+/* ---- Carte du jour ---- */
+.today{margin-top:-68px;position:relative;background:var(--card);border-radius:4px;padding:22px 20px 20px;box-shadow:0 18px 40px -22px rgba(15,20,60,.55),0 0 0 1px var(--line)}
+.today .head{display:flex;align-items:center;gap:14px}
+.badge{flex:none;width:54px;height:54px;border-radius:3px;display:grid;place-items:center;background:var(--blue-soft);color:var(--blue)}
+.badge .ico{width:30px;height:30px}
+.today .lab{font-size:15px;color:var(--gold);font-weight:600}
+.today h2{margin:0;font-size:29px;line-height:1.1;font-weight:600}
+.today p{margin:12px 0 0;font-size:18px;color:var(--muted)}
+.chip{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:15px;color:var(--gold);background:var(--gold-soft);border-radius:4px;padding:3px 12px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border:0;border-radius:3px;background:var(--navy);color:#fff;font-size:21px;padding:14px;min-height:58px;margin-top:18px;box-shadow:0 6px 16px -8px rgba(26,35,80,.7)}
+.btn.done{background:var(--ok-soft);color:var(--ok);box-shadow:none}
+.btn.ghost{background:var(--blue-soft);color:var(--blue);box-shadow:none}
+/* ---- Semaine ---- */
+.h3{display:flex;justify-content:space-between;align-items:baseline;margin:30px 2px 12px}
+.h3 h3{margin:0;font-size:22px;font-weight:600}.h3 span{font-size:15px;color:var(--muted)}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:var(--card);border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.day{display:flex;flex-direction:column;align-items:center;gap:3px;padding:11px 0 9px;font-size:14px;color:var(--muted);border-left:1px solid var(--line);box-shadow:inset 0 -3px 0 transparent}
+.day:first-child{border-left:0}
+.dot{display:grid;place-items:center;height:24px;color:inherit}
+.dot .ico{width:21px;height:21px}
+.day.ok{background:var(--gold-soft);color:var(--gold);box-shadow:inset 0 -3px 0 var(--gold)}
+.day.now{background:var(--navy);color:#fff;font-weight:600;border-left-color:var(--navy)}
+.day.now+.day{border-left-color:var(--navy)}
+.day.miss{color:color-mix(in srgb,var(--muted) 55%,transparent)}
+</style>
+<style>
+/* ---- Jeux libres ---- */
+.list{display:flex;flex-direction:column;background:var(--card);border-radius:3px;border:1px solid var(--line);overflow:hidden}
+.row{display:flex;align-items:center;gap:14px;border:0;background:none;text-align:left;padding:14px 16px;min-height:72px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .badge{width:46px;height:46px;border-radius:3px}
+.row .badge .ico{width:25px;height:25px}
+.row b{display:block;font-size:19px;font-weight:600;line-height:1.2}
+.row span{display:block;font-size:15px;color:var(--muted);line-height:1.3}
+.row .chev{margin-left:auto;color:var(--muted);font-size:24px}
+.t-fragments{background:#e8ecfb;color:#26368f}.t-manquant{background:#f6ecd7;color:#8c6212}.t-chiffre{background:#efe4f3;color:#6d3a7f}
+.t-auteurs{background:#f8e5e4;color:#93322b}.t-anagramme{background:#e3f0ea;color:#2f6b43}.t-grande{background:#e4eef5;color:#2c5d80}
+/* ---- Bibliothèque (accueil) ---- */
+.libcard{display:block;width:100%;margin-top:30px;border:0;text-align:left;border-radius:4px;background:var(--navy);color:#f3efe3;padding:20px 20px 0;overflow:hidden}
+.libcard b{font-size:24px;font-weight:600;display:block}.libcard span{color:#cfd3ef;font-size:16px}
+.mshelf{display:flex;align-items:flex-end;gap:3px;height:92px;margin-top:14px;padding:0 4px;border-bottom:8px solid #8a6a45}
+.mshelf i{display:block;width:22px;border-radius:2px 2px 0 0;box-shadow:inset -2px 0 0 rgba(0,0,0,.2)}
+.mshelf em{color:#cfd3ef;font-size:15px;align-self:center;margin:auto}
+.foot{margin-top:28px;text-align:center;font-size:14px;color:var(--muted);font-style:italic}
+</style>
+<div id="app"></div>
+<div id="toast" style="position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(30px);opacity:0;transition:.3s;background:#1a2350;color:#fff;padding:12px 22px;border-radius:4px;font-size:17px;max-width:90vw;text-align:center;pointer-events:none;z-index:50;box-shadow:0 8px 24px -8px rgba(0,0,0,.5)"></div>
+<div id="modal" style="display:none"></div>
+<div class="sbar" id="sbar"></div>
+<style>
+/* ---- Écran de jeu ---- */
+.top{display:flex;align-items:center;gap:6px;min-height:58px;padding-top:8px;margin-bottom:6px}
+.back{border:0;background:var(--card);border:1px solid var(--line);border-radius:3px;width:46px;height:46px;font-size:24px;color:var(--blue);display:grid;place-items:center;flex:none;padding:0 0 3px}
+.top .tt{flex:1;text-align:center;padding-right:46px}
+.top .tt small{display:block;font-size:14px;color:var(--gold);font-weight:600;line-height:1.2}
+.top .tt b{font-size:23px;font-weight:600;line-height:1.2}
+.instr{color:var(--muted);font-size:17px;text-align:center;margin:2px 0 16px;font-style:italic}
+.page{position:relative;background:var(--card);border-radius:2px;padding:30px 18px 26px;min-height:150px;font-size:23px;line-height:2.15;text-align:center;box-shadow:0 1px 0 var(--line),0 14px 30px -20px rgba(15,20,60,.45);outline:1px solid var(--line);outline-offset:-8px}
+.page::before{content:"❦";position:absolute;left:50%;top:-1px;transform:translate(-50%,-50%);background:var(--bg);color:var(--gold);font-size:22px;line-height:1;padding:0 10px}
+.w{display:inline-block;white-space:nowrap;margin:0 .26em}
+.l{display:inline-block;min-width:.62em;border-bottom:2px solid color-mix(in srgb,var(--muted) 55%,transparent);text-align:center;line-height:1.3;margin:0 1px}
+.l.f{border-color:var(--blue)}
+.w.ok .l{border-color:var(--ok);color:var(--ok)}
+.fx{display:inline-block;color:var(--muted)}
+.br{display:block;height:0}
+.tools{display:flex;gap:8px;margin:16px 0 4px}
+.tools button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--card);border-radius:3px;padding:8px 6px;font-size:16px;min-height:50px}
+.tools .ico{width:20px;height:20px}
+.tools .hint{color:var(--gold);background:var(--gold-soft);border-color:transparent}
+.tiles{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin-top:16px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:3px;min-width:54px;min-height:54px;padding:6px 13px;font-size:23px;box-shadow:0 3px 0 color-mix(in srgb,var(--blue) 22%,var(--line));transition:transform .12s,opacity .2s}
+.tile:active{transform:translateY(3px);box-shadow:none}
+.tile.used{opacity:.1;pointer-events:none}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.opts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:20px}
+.opt{border:1px solid var(--line);background:var(--card);border-radius:3px;font-size:22px;padding:14px 8px;min-height:62px;box-shadow:0 3px 0 var(--line)}
+.opt.no{opacity:.3;text-decoration:line-through;pointer-events:none;box-shadow:none}
+.opt.yes{background:var(--ok-soft);color:var(--ok);border-color:var(--ok)}
+.blank{display:inline-block;min-width:3.6em;border-bottom:2px solid var(--blue);color:var(--blue);line-height:1.3}
+</style>
+<style>
+.cw{display:inline-flex;gap:3px;margin:0 .35em 14px;vertical-align:top}
+.cc{display:flex;flex-direction:column;align-items:center;width:1.25em;border:0;background:none;padding:0;font-size:22px;color:var(--ink)}
+.cc .g{display:block;width:100%;height:1.4em;line-height:1.4em;border-bottom:2px solid color-mix(in srgb,var(--muted) 60%,transparent);font-weight:600;border-radius:4px 4px 0 0}
+.cc .k{font-size:13px;color:var(--muted);line-height:1.6}
+.cc.sel .g{background:var(--blue-soft);border-color:var(--blue)}
+.cc.given .g{color:var(--gold)}
+.cc.bad .g{color:var(--bad)}
+.cfix{display:inline-block;font-size:22px;color:var(--muted);vertical-align:top;margin-right:.2em}
+.kb{margin-top:16px;display:flex;flex-direction:column;gap:7px}
+.kr{display:flex;justify-content:center;gap:5px}
+.key{flex:1;max-width:44px;min-height:52px;border:1px solid var(--line);background:var(--card);border-radius:2px;font-size:19px;padding:0;box-shadow:0 2px 0 var(--line)}
+.key.used{color:var(--muted);background:var(--bg)}
+.key.wide{max-width:80px;flex:1.7;font-size:16px}
+.qcards{display:flex;flex-direction:column;gap:10px}
+.qc{text-align:left;border:1px solid var(--line);background:var(--card);border-radius:3px;padding:14px 16px;font-size:19px;line-height:1.4;font-style:italic}
+.qc .who{display:block;margin-top:6px;font-size:16px;color:var(--muted);font-style:normal}
+.qc.sel{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}.qc.sel .who{color:var(--blue)}
+.qc.lock{border-color:var(--ok);background:var(--ok-soft)}.qc.lock .who{color:var(--ok)}
+.auths{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:16px}
+.auths button{border:1px solid var(--line);background:var(--card);border-radius:4px;padding:10px 18px;font-size:18px;min-height:50px;box-shadow:0 2px 0 var(--line)}
+.auths button.used{opacity:.4}
+/* ---- Révélation ---- */
+.reveal{position:relative;margin-top:8px;background:var(--card);border-radius:4px;padding:44px 22px 26px;text-align:center;box-shadow:0 18px 40px -24px rgba(15,20,60,.5),0 0 0 1px var(--line)}
+.reveal .mark{position:absolute;left:50%;top:-30px;transform:translateX(-50%);width:60px;height:60px;border-radius:4px;background:var(--navy);color:#e6b862;font-size:44px;line-height:72px;font-weight:700}
+.reveal blockquote{margin:0;font-size:27px;line-height:1.32;font-style:italic;text-wrap:balance}
+.reveal .by{margin-top:16px;font-size:20px;color:var(--blue);font-weight:600}
+.reveal .work{color:var(--muted);font-size:16px;font-style:italic}
+.ctx{margin-top:20px;text-align:left;font-size:17px;background:var(--bg);border-radius:3px;padding:12px 14px;color:var(--ink)}
+.ctx b{display:block;font-size:14px;color:var(--gold);margin-bottom:2px}
+.gain{display:inline-flex;align-items:center;gap:6px;margin-top:18px;color:var(--ok);background:var(--ok-soft);border-radius:4px;padding:4px 14px;font-size:16px}
+.sep{color:var(--gold);margin:18px 0;letter-spacing:.5em}
+.pop{animation:pop .6s ease-out}
+@keyframes pop{0%{opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+</style>
+<style>
+/* ---- Bibliothèque ---- */
+.tabs{display:flex;background:var(--blue-soft);border-radius:3px;padding:4px;margin-bottom:18px}
+.tabs button{flex:1;border:0;background:none;border-radius:3px;padding:10px;font-size:17px;min-height:46px;color:var(--blue)}
+.tabs button.on{background:var(--card);box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:600}
+.bookcase{background:linear-gradient(#5b4330,#4a3626);border-radius:3px;padding:12px 12px 2px}
+.shelf{display:flex;flex-wrap:wrap;align-items:flex-end;gap:3px;padding:12px 8px 0;border-bottom:10px solid #a07a4f;min-height:150px;margin-bottom:12px;background:linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.08));border-radius:4px 4px 0 0}
+.book{width:34px;border:0;border-radius:2px 2px 0 0;padding:10px 0;color:#fff;writing-mode:vertical-rl;transform:rotate(180deg);font-size:14px;letter-spacing:.04em;box-shadow:inset -3px 0 0 rgba(0,0,0,.2),inset 3px 0 0 rgba(255,255,255,.12);overflow:hidden;white-space:nowrap;position:relative}
+.book::after{content:"";position:absolute;left:4px;right:4px;top:12%;height:2px;background:rgba(230,184,98,.7)}
+.empty{color:var(--muted);text-align:center;font-style:italic;padding:30px 10px}
+.bookcase .empty{color:#e4d6c3}
+.agrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.ac{display:flex;gap:10px;align-items:center;border:1px solid var(--line);background:var(--card);border-radius:3px;padding:12px;text-align:left;min-height:78px}
+.ac .ini{flex:none;width:44px;height:44px;border-radius:3px;display:grid;place-items:center;color:#fff;font-size:18px;font-weight:600}
+.ac b{display:block;font-size:17px;line-height:1.15}.ac span{font-size:13px;color:var(--muted)}
+.ac.lockd{background:transparent;border-style:dashed;color:var(--muted)}.ac.lockd .ini{background:var(--line);color:var(--muted)}
+.adet{text-align:center}
+.adet .ini{width:84px;height:84px;margin:6px auto 10px;border-radius:4px;display:grid;place-items:center;color:#fff;font-size:34px;font-weight:600;box-shadow:0 0 0 4px var(--card),0 0 0 5px var(--gold)}
+.adet h2{font-size:32px;margin:0;line-height:1.1}.adet .dates{color:var(--muted)}
+.adet p{font-size:18px;text-align:left}
+.adet .works{font-style:italic;color:var(--blue);text-align:center}
+.qlist blockquote{margin:0 0 10px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:3px;font-style:italic;text-align:left}
+.mback{position:fixed;inset:0;background:rgba(10,12,30,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:40}
+.mbox{background:var(--card);border-radius:4px;padding:24px 20px;max-width:480px;width:100%;max-height:88vh;overflow:auto}
+.field{display:block;margin:12px 0}
+.field span{display:block;font-size:15px;color:var(--muted);margin-bottom:4px}
+.field textarea,.field input{width:100%;font:inherit;font-size:18px;border:1px solid var(--line);border-radius:3px;padding:10px 12px;background:var(--bg);color:var(--ink);-webkit-user-select:text;user-select:text}
+.card{background:var(--card);border:1px solid var(--line);border-radius:3px;padding:18px}
+.msg{border:1px solid var(--line);border-radius:3px;padding:12px 14px;margin-bottom:10px;background:var(--card)}
+.msg .d{font-size:14px;color:var(--gold)}
+.msg .rowb{display:flex;gap:8px;margin-top:8px}
+.msg .rowb button{flex:1;border:1px solid var(--line);background:var(--bg);border-radius:3px;padding:8px;font-size:15px;min-height:44px}
+</style>
+<script>
+{
+/* ======================= ICÔNES ======================= */
+const IC={
+fragments:'<rect x="2.5" y="5" width="8.5" height="6" rx="1.5"/><rect x="13" y="5" width="8.5" height="6" rx="1.5"/><rect x="6.5" y="13.5" width="11" height="6" rx="1.5"/>',
+manquant:'<path d="M3 9h5M16 9h5M3 15.5h18"/><rect x="9.5" y="6" width="5" height="6" rx="1" stroke-dasharray="2 1.6"/>',
+chiffre:'<circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3M21 12v2.5"/>',
+auteurs:'<path d="M20 3.5C12.5 5 7.5 10.5 5 20.5"/><path d="M20 3.5c-.5 6.5-4.8 10.6-11.6 11.8"/><path d="M4 20.5h7"/>',
+anagramme:'<rect x="2.5" y="7" width="8" height="10" rx="1.5"/><rect x="13.5" y="7" width="8" height="10" rx="1.5"/><path d="M4.8 14.5l1.7-5 1.7 5M5.4 13h2.2M15.6 9.5h3l-3 5h3"/>',
+grande:'<path d="M2.5 6c3.3-1.2 6.5-1 9.5 1.2V20c-3-2-6.2-2.3-9.5-1.2z"/><path d="M21.5 6c-3.3-1.2-6.5-1-9.5 1.2V20c3-2 6.2-2.3 9.5-1.2z"/>',
+flame:'<path d="M12 21c4 0 6.5-2.6 6.5-6.2 0-3.6-2.8-5.5-3.8-9.3-1.9 1.7-2.4 3.8-2.2 5.3-1.2-.6-2.2-2.1-2.3-3.6C7.6 9 5.5 11.6 5.5 14.8 5.5 18.4 8 21 12 21z"/>',
+plume:'<path d="M20 3.5C12.5 5 7.5 10.5 5 20.5"/><path d="M20 3.5c-.5 6.5-4.8 10.6-11.6 11.8"/>',
+bulb:'<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.1h5v-.1c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"/>',
+undo:'<path d="M9 7L4 12l5 5"/><path d="M4 12h10a6 6 0 0 1 0 12" transform="translate(0 -6)"/>',
+clear:'<path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13"/>',
+check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'
+};
+const ico=(k,c="")=>`<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+
+/* ======================= DONNÉES ======================= */
+const AUTHORS={
+hugo:{n:"Victor Hugo",d:"1802 – 1885",c:"#7b2d3a",b:"Poète, romancier et dramaturge, grande figure du romantisme. Exilé près de vingt ans sous le Second Empire, il rentre en France en 1870 ; des funérailles nationales l'accompagnent au Panthéon.",w:"Les Misérables, Notre-Dame de Paris, Les Contemplations"},
+flaubert:{n:"Gustave Flaubert",d:"1821 – 1880",c:"#3d5a80",b:"Romancier normand obsédé par la phrase juste, qu'il éprouvait à voix haute dans son « gueuloir ». Madame Bovary lui vaut un procès pour outrage aux mœurs, dont il sort acquitté.",w:"Madame Bovary, L'Éducation sentimentale, Salammbô"},
+baudelaire:{n:"Charles Baudelaire",d:"1821 – 1867",c:"#2b2d42",b:"Poète et critique d'art. À sa parution en 1857, six poèmes des Fleurs du mal sont condamnés par la justice. Il a aussi traduit Edgar Poe en français.",w:"Les Fleurs du mal, Le Spleen de Paris"},
+maupassant:{n:"Guy de Maupassant",d:"1850 – 1893",c:"#4f772d",b:"Disciple de Flaubert, il écrit en une dizaine d'années environ trois cents nouvelles et six romans.",w:"Une vie, Bel-Ami, Boule de suif"},
+musset:{n:"Alfred de Musset",d:"1810 – 1857",c:"#9c6644",b:"Poète et dramaturge romantique, célèbre aussi pour sa liaison passionnée et orageuse avec George Sand.",w:"Lorenzaccio, On ne badine pas avec l'amour, Les Nuits"},
+sand:{n:"George Sand",d:"1804 – 1876",c:"#6d597a",b:"Nom de plume d'Aurore Dupin. Romancière prolifique, elle reçoit dans sa maison de Nohant, dans le Berry, Chopin, Delacroix ou Flaubert.",w:"La Mare au diable, Indiana, La Petite Fadette"},
+verlaine:{n:"Paul Verlaine",d:"1844 – 1896",c:"#5c677d",b:"Poète de la musique des mots. Sa relation tumultueuse avec Rimbaud se termine par un coup de revolver, à Bruxelles, en 1873.",w:"Poèmes saturniens, Romances sans paroles"},
+rimbaud:{n:"Arthur Rimbaud",d:"1854 – 1891",c:"#bc4749",b:"Poète fulgurant : il écrit toute son œuvre avant vingt et un ans, puis abandonne la littérature pour voyager et faire du commerce en Afrique.",w:"Une saison en enfer, Illuminations, Le Bateau ivre"},
+proust:{n:"Marcel Proust",d:"1871 – 1922",c:"#7f5539",b:"Auteur d'un immense roman en sept volumes sur la mémoire et le temps. Il reçoit le prix Goncourt en 1919.",w:"À la recherche du temps perdu"},
+moliere:{n:"Molière",d:"1622 – 1673",c:"#a23e48",b:"De son vrai nom Jean-Baptiste Poquelin, comédien et auteur de comédies. On parle de « la langue de Molière » pour dire le français.",w:"L'Avare, Le Misanthrope, Le Malade imaginaire"},
+lafontaine:{n:"Jean de La Fontaine",d:"1621 – 1695",c:"#588157",b:"Ses fables, inspirées notamment d'Ésope, comptent parmi les textes les plus appris par cœur en France.",w:"Fables, Contes"},
+lamartine:{n:"Alphonse de Lamartine",d:"1790 – 1869",c:"#457b9d",b:"Poète romantique devenu homme politique ; il joue un rôle de premier plan lors de la révolution de 1848.",w:"Méditations poétiques, Jocelyn"},
+corneille:{n:"Pierre Corneille",d:"1606 – 1684",c:"#8d0801",b:"Dramaturge rouennais, maître de la tragédie. Le Cid connaît un triomphe et déclenche une célèbre querelle littéraire en 1637.",w:"Le Cid, Horace, Cinna"},
+voltaire:{n:"Voltaire",d:"1694 – 1778",c:"#bb9457",b:"Philosophe des Lumières, de son vrai nom François-Marie Arouet. Il combat l'intolérance, notamment lors de l'affaire Calas.",w:"Candide, Zadig, Traité sur la tolérance"},
+pascal:{n:"Blaise Pascal",d:"1623 – 1662",c:"#344e41",b:"Mathématicien, physicien et penseur chrétien. Encore adolescent, il invente une machine à calculer, la Pascaline.",w:"Pensées, Les Provinciales"},
+montaigne:{n:"Michel de Montaigne",d:"1533 – 1592",c:"#6b4226",b:"Retiré dans la tour de son château, il écrit les Essais, où il se prend lui-même pour sujet d'étude.",w:"Essais"},
+apollinaire:{n:"Guillaume Apollinaire",d:"1880 – 1918",c:"#1d3557",b:"Poète de la modernité et ami des peintres cubistes ; c'est lui qui invente le mot « surréalisme ».",w:"Alcools, Calligrammes"},
+zola:{n:"Émile Zola",d:"1840 – 1902",c:"#495057",b:"Chef de file du naturalisme, auteur des vingt romans des Rougon-Macquart. Il s'engage avec force pour le capitaine Dreyfus.",w:"Germinal, L'Assommoir, Au Bonheur des Dames"},
+nelligan:{n:"Émile Nelligan",d:"1879 – 1941",c:"#5e6472",b:"Poète québécois : il compose toute son œuvre entre seize et dix-neuf ans, une poésie musicale et mélancolique.",w:"Poésies"},
+descartes:{n:"René Descartes",d:"1596 – 1650",c:"#3c4f76",b:"Philosophe et mathématicien, père du rationalisme moderne. Il veut reconstruire tout le savoir à partir d'une seule certitude.",w:"Discours de la méthode, Méditations métaphysiques"},
+larochefoucauld:{n:"La Rochefoucauld",d:"1613 – 1680",c:"#6c584c",b:"Grand seigneur et ancien frondeur, il condense dans ses Maximes un regard lucide, souvent ironique, sur l'amour-propre.",w:"Maximes"},
+boileau:{n:"Nicolas Boileau",d:"1636 – 1711",c:"#8a5a44",b:"Poète et critique, il fixe les règles du goût classique dans son Art poétique.",w:"L'Art poétique, Satires"},
+rousseau:{n:"Jean-Jacques Rousseau",d:"1712 – 1778",c:"#55642f",b:"Philosophe genevois des Lumières ; ses idées sur la liberté et l'éducation inspireront la Révolution.",w:"Du contrat social, Émile, Les Confessions"},
+beaumarchais:{n:"Beaumarchais",d:"1732 – 1799",c:"#9a4c2c",b:"Horloger, homme d'affaires, agent secret et dramaturge : il crée Figaro, le valet le plus insolent du théâtre français.",w:"Le Barbier de Séville, Le Mariage de Figaro"},
+chamfort:{n:"Chamfort",d:"1741 – 1794",c:"#4a5759",b:"Moraliste à l'esprit mordant, célèbre pour ses maximes et ses anecdotes sur la société de son temps.",w:"Maximes et pensées, caractères et anecdotes"},
+rabelais:{n:"François Rabelais",d:"vers 1494 – 1553",c:"#7a4419",b:"Moine, médecin et humaniste, il invente les géants Gargantua et Pantagruel et leur appétit de vivre et de savoir.",w:"Pantagruel, Gargantua"},
+racine:{n:"Jean Racine",d:"1639 – 1699",c:"#5f0f40",b:"Maître de la tragédie classique et rival de Corneille ; ses héroïnes sont dévorées par la passion.",w:"Phèdre, Andromaque, Britannicus"},
+labruyere:{n:"Jean de La Bruyère",d:"1645 – 1696",c:"#606c38",b:"Précepteur chez les princes de Condé, il croque les travers de ses contemporains dans un seul livre, sans cesse enrichi.",w:"Les Caractères"},
+vigny:{n:"Alfred de Vigny",d:"1797 – 1863",c:"#495867",b:"Poète romantique au ton grave et stoïque, également romancier et dramaturge.",w:"Les Destinées, Chatterton, Servitude et grandeur militaires"},
+nerval:{n:"Gérard de Nerval",d:"1808 – 1855",c:"#3a0ca3",b:"Poète du rêve et de la mémoire, grand voyageur et traducteur du Faust de Goethe.",w:"Les Chimères, Sylvie, Aurélia"},
+gautier:{n:"Théophile Gautier",d:"1811 – 1872",c:"#9d0208",b:"Fameux pour son gilet rouge à la première d'Hernani, il devient le chantre de « l'art pour l'art ».",w:"Émaux et Camées, Le Capitaine Fracasse"},
+mallarme:{n:"Stéphane Mallarmé",d:"1842 – 1898",c:"#3d405b",b:"Poète de l'exigence et du mystère ; ses « mardis » réunissent l'avant-garde artistique de Paris.",w:"Poésies, Un coup de dés"},
+valery:{n:"Paul Valéry",d:"1871 – 1945",c:"#264653",b:"Poète et penseur. Il repose à Sète, dans le cimetière marin qu'il a chanté.",w:"Charmes, Le Cimetière marin, Monsieur Teste"},
+peguy:{n:"Charles Péguy",d:"1873 – 1914",c:"#7c6a0a",b:"Écrivain fervent, à la fois socialiste et chrétien ; il meurt au front dès le début de la Grande Guerre.",w:"Ève, Le Porche du mystère de la deuxième vertu"},
+france:{n:"Anatole France",d:"1844 – 1924",c:"#5a5a66",b:"Écrivain à l'ironie élégante, prix Nobel de littérature en 1921.",w:"Le Crime de Sylvestre Bonnard, Les dieux ont soif"},
+renard:{n:"Jules Renard",d:"1864 – 1910",c:"#c1440e",b:"Observateur malicieux et tendre ; son Journal est un trésor de formules.",w:"Poil de Carotte, Histoires naturelles, Journal"},
+rostand:{n:"Edmond Rostand",d:"1868 – 1918",c:"#b23a48",b:"Dramaturge marseillais : le triomphe de Cyrano de Bergerac, en 1897, en a fait une gloire nationale.",w:"Cyrano de Bergerac, L'Aiglon"},
+gerard:{n:"Rosemonde Gérard",d:"1866 – 1953",c:"#c06c84",b:"Poétesse, épouse d'Edmond Rostand ; ses vers sur l'amour qui grandit chaque jour ornent depuis des générations des médailles d'amoureux.",w:"Les Pipeaux"},
+villon:{n:"François Villon",d:"vers 1431 – après 1463",c:"#463f3a",b:"Poète et mauvais garçon du Moyen Âge, plusieurs fois emprisonné ; il disparaît sans laisser de trace.",w:"Le Testament, Ballade des pendus"},
+ronsard:{n:"Pierre de Ronsard",d:"1524 – 1585",c:"#ad2e24",b:"Le « prince des poètes » de la Renaissance, chef de file de la Pléiade.",w:"Les Amours, Sonnets pour Hélène"},
+dubellay:{n:"Joachim du Bellay",d:"1522 – 1560",c:"#2d6a4f",b:"Poète de la Pléiade ; à Rome, il se languit de son Anjou natal.",w:"Les Regrets, Défense et illustration de la langue française"},
+labe:{n:"Louise Labé",d:"vers 1524 – 1566",c:"#9e2a2b",b:"Poétesse lyonnaise surnommée « la Belle Cordière », elle chante la passion amoureuse avec une audace rare.",w:"Sonnets, Élégies"},
+desbordes:{n:"Marceline Desbordes-Valmore",d:"1786 – 1859",c:"#b56576",b:"Comédienne puis poétesse, admirée par Verlaine et Baudelaire pour la sincérité de ses vers.",w:"Élégies et romances, Poésies inédites"},
+chenier:{n:"André Chénier",d:"1762 – 1794",c:"#6b705c",b:"Poète fauché par la Terreur : il est guillotiné à trente et un ans, deux jours avant la chute de Robespierre.",w:"Les Bucoliques, Iambes"},
+malherbe:{n:"François de Malherbe",d:"1555 – 1628",c:"#5c4033",b:"Poète de cour, il impose une langue claire et réglée. « Enfin Malherbe vint », écrira Boileau.",w:"Poésies"},
+florian:{n:"Jean-Pierre Claris de Florian",d:"1755 – 1794",c:"#7f9172",b:"Fabuliste et romancier, considéré comme le meilleur fabuliste français après La Fontaine.",w:"Fables, Célestine"},
+destouches:{n:"Destouches",d:"1680 – 1754",c:"#8d6e63",b:"Auteur de comédies et diplomate ; plusieurs de ses vers sont devenus proverbes.",w:"Le Glorieux"},
+montesquieu:{n:"Montesquieu",d:"1689 – 1755",c:"#7d4f50",b:"Magistrat bordelais et philosophe des Lumières, il pense la séparation des pouvoirs.",w:"Lettres persanes, De l'esprit des lois"},
+diderot:{n:"Denis Diderot",d:"1713 – 1784",c:"#a44a3f",b:"Philosophe infatigable, il dirige pendant plus de vingt ans l'Encyclopédie.",w:"Jacques le fataliste, Le Neveu de Rameau"},
+vauvenargues:{n:"Vauvenargues",d:"1715 – 1747",c:"#52796f",b:"Officier devenu moraliste, mort à trente et un ans ; ses maximes sont pleines de générosité.",w:"Réflexions et maximes"},
+joubert:{n:"Joseph Joubert",d:"1754 – 1824",c:"#84a59d",b:"Ami de Chateaubriand, il n'a jamais publié de livre : ses carnets ont été édités après sa mort.",w:"Pensées"},
+rivarol:{n:"Antoine de Rivarol",d:"1753 – 1801",c:"#6d6875",b:"Écrivain à l'esprit étincelant, célèbre pour son éloge de la langue française.",w:"Discours sur l'universalité de la langue française"},
+chateaubriand:{n:"François-René de Chateaubriand",d:"1768 – 1848",c:"#283618",b:"Précurseur du romantisme, voyageur en Amérique et homme d'État ; il repose face à la mer, à Saint-Malo.",w:"Mémoires d'outre-tombe, René, Atala"},
+stael:{n:"Madame de Staël",d:"1766 – 1817",c:"#9a348e",b:"Femme de lettres et salonnière, opposante à Napoléon qui l'exile.",w:"Corinne, De l'Allemagne"},
+stendhal:{n:"Stendhal",d:"1783 – 1842",c:"#9b2226",b:"Pseudonyme d'Henri Beyle. Il observe le cœur humain avec lucidité et une grande tendresse pour ses héros ambitieux.",w:"Le Rouge et le Noir, La Chartreuse de Parme"},
+balzac:{n:"Honoré de Balzac",d:"1799 – 1850",c:"#774936",b:"Bâtisseur de La Comédie humaine, où se croisent des milliers de personnages ; il écrivait la nuit, à grand renfort de café.",w:"Le Père Goriot, Eugénie Grandet, Illusions perdues"},
+dumas:{n:"Alexandre Dumas",d:"1802 – 1870",c:"#bc6c25",b:"Romancier populaire, il signe avec ses collaborateurs des dizaines de romans de cape et d'épée.",w:"Les Trois Mousquetaires, Le Comte de Monte-Cristo"},
+daudet:{n:"Alphonse Daudet",d:"1840 – 1897",c:"#dda15e",b:"Le conteur de la Provence, entre tendresse et malice.",w:"Lettres de mon moulin, Tartarin de Tarascon"},
+sevigne:{n:"Madame de Sévigné",d:"1626 – 1696",c:"#b5838d",b:"Ses lettres, adressées surtout à sa fille, sont un chef-d'œuvre de vivacité et de tendresse.",w:"Lettres"},
+bossuet:{n:"Bossuet",d:"1627 – 1704",c:"#4a4e69",b:"Évêque et grand orateur sacré, surnommé « l'Aigle de Meaux ».",w:"Oraisons funèbres, Sermons"},
+lautreamont:{n:"Lautréamont",d:"1846 – 1870",c:"#22223b",b:"Pseudonyme d'Isidore Ducasse, né à Montevideo ; les surréalistes en feront l'un de leurs maîtres.",w:"Les Chants de Maldoror"},
+sullyprudhomme:{n:"Sully Prudhomme",d:"1839 – 1907",c:"#6c757d",b:"Poète délicat, premier lauréat du prix Nobel de littérature, en 1901.",w:"Stances et Poèmes"},
+heredia:{n:"José-Maria de Heredia",d:"1842 – 1905",c:"#9c6644",b:"Poète né à Cuba, maître du sonnet ciselé.",w:"Les Trophées"},
+lecontedelisle:{n:"Leconte de Lisle",d:"1818 – 1894",c:"#344e41",b:"Chef de file des poètes parnassiens, né à l'île de La Réunion.",w:"Poèmes antiques, Poèmes barbares"},
+laforgue:{n:"Jules Laforgue",d:"1860 – 1887",c:"#5e548e",b:"Poète à la fois mélancolique et ironique, mort à vingt-sept ans.",w:"Les Complaintes"},
+orleans:{n:"Charles d'Orléans",d:"1394 – 1465",c:"#1b4965",b:"Prince et poète, prisonnier des Anglais pendant vingt-cinq ans après la bataille d'Azincourt.",w:"Ballades, Rondeaux"},
+rutebeuf:{n:"Rutebeuf",d:"XIIIe siècle",c:"#7f4f24",b:"Poète parisien du Moyen Âge, pauvre et satirique, qui ose parler de lui-même.",w:"La Complainte Rutebeuf"},
+karr:{n:"Alphonse Karr",d:"1808 – 1890",c:"#386641",b:"Journaliste à l'esprit caustique ; il finit sa vie sur la Côte d'Azur, à cultiver des fleurs.",w:"Les Guêpes"},
+gide:{n:"André Gide",d:"1869 – 1951",c:"#3c6e71",b:"Écrivain de la liberté et de la sincérité, prix Nobel de littérature en 1947.",w:"Les Nourritures terrestres, Les Faux-monnayeurs"},
+alain:{n:"Alain",d:"1868 – 1951",c:"#588157",b:"Pseudonyme d'Émile Chartier, professeur de philosophie adoré de ses élèves, auteur de milliers de courts « propos ».",w:"Propos sur le bonheur"},
+laclos:{n:"Choderlos de Laclos",d:"1741 – 1803",c:"#7b2cbf",b:"Officier d'artillerie, il n'écrit qu'un seul roman, devenu un chef-d'œuvre.",w:"Les Liaisons dangereuses"},
+alainfournier:{n:"Alain-Fournier",d:"1886 – 1914",c:"#5f7a61",b:"Il publie un roman unique, puis meurt au front dès les premières semaines de la guerre.",w:"Le Grand Meaulnes"},
+verne:{n:"Jules Verne",d:"1828 – 1905",c:"#0077b6",b:"Le père des « Voyages extraordinaires » : sous-marins, fusées et ballons avant l'heure.",w:"Vingt mille lieues sous les mers, Michel Strogoff"}
+};
+// t = texte (« / » = retour à la ligne) ; mm = [bonne réponse, leurres…] ; long = passage pour « la grande page »
+const QUOTES=[
+{id:"c1",a:"descartes",t:"Je pense, donc je suis.",o:"Discours de la méthode, 1637",x:"Douter de tout, sauf d'une chose : si je doute, c'est que je pense, donc que j'existe.",th:"sagesse",mm:["pense","doute","rêve","parle"]},
+{id:"c2",a:"pascal",t:"Le cœur a ses raisons que la raison ne connaît point.",o:"Pensées, 1670",x:"Pour Pascal, certaines vérités se sentent plutôt qu'elles ne se démontrent.",th:"amour",mm:["cœur","temps","sage","monde"]},
+{id:"c3",a:"pascal",t:"L'homme n'est qu'un roseau, le plus faible de la nature ; mais c'est un roseau pensant.",o:"Pensées, 1670",x:"Fragile comme une tige, l'homme dépasse pourtant l'univers qui peut l'écraser : lui sait qu'il meurt.",th:"sagesse",long:1,mm:["roseau","oiseau","souffle","enfant"]},
+{id:"c4",a:"montaigne",t:"Parce que c'était lui, parce que c'était moi.",o:"Essais, « De l'amitié »",x:"Montaigne explique ainsi son amitié avec Étienne de La Boétie : une amitié qui ne s'explique pas.",th:"amour",mm:["moi","toi","nous","vous"]},
+{id:"c5",a:"montaigne",t:"Chaque homme porte la forme entière de l'humaine condition.",o:"Essais, « Du repentir »",x:"En se peignant lui-même, Montaigne pense peindre tous les hommes.",th:"sagesse",mm:["condition","nature","histoire","misère"]},
+{id:"c6",a:"corneille",t:"À vaincre sans péril, on triomphe sans gloire.",o:"Le Cid, 1637",x:"Le comte répond au jeune Rodrigue, qu'il juge trop inexpérimenté pour l'affronter en duel.",th:"sagesse",mm:["gloire","honneur","plaisir","raison"]},
+{id:"c7",a:"corneille",t:"Va, je ne te hais point.",o:"Le Cid, 1637",x:"Chimène avoue à Rodrigue, qui a tué son père, qu'elle l'aime encore : l'un des plus beaux aveux du théâtre, tout en retenue.",th:"amour",mm:["hais","fuis","crains","quitte"]},
+{id:"c8",a:"lafontaine",t:"Rien ne sert de courir ; il faut partir à point.",o:"Fables, « Le Lièvre et la Tortue », 1668",x:"La morale ouvre la fable : la tortue, partie à temps, bat le lièvre trop sûr de lui.",th:"sagesse",mm:["courir","crier","rêver","compter"]},
+{id:"c9",a:"lafontaine",t:"On a souvent besoin d'un plus petit que soi.",o:"Fables, « Le Lion et le Rat », 1668",x:"Le rat, qu'un lion avait épargné, le délivre plus tard du filet où il s'était pris.",th:"sagesse",mm:["petit","faible","humble","jeune"]},
+{id:"c10",a:"lafontaine",t:"La raison du plus fort est toujours la meilleure.",o:"Fables, « Le Loup et l'Agneau », 1668",x:"Une morale ironique : le loup trouve tous les prétextes pour dévorer l'agneau innocent.",th:"sagesse",mm:["fort","riche","grand","vieux"]},
+{id:"c11",a:"moliere",t:"Il faut manger pour vivre et non pas vivre pour manger.",o:"L'Avare, 1668",x:"Valère flatte l'avare Harpagon, qui trouve la formule si belle qu'il veut la faire graver en lettres d'or.",th:"sagesse",mm:["manger","chanter","courir","dormir"]},
+{id:"c12",a:"boileau",t:"Ce que l'on conçoit bien s'énonce clairement, / Et les mots pour le dire arrivent aisément.",o:"L'Art poétique, 1674",x:"Pour Boileau, une pensée claire trouve toute seule ses mots.",th:"sagesse",long:1,mm:["clairement","doucement","simplement","librement"]},
+{id:"c13",a:"boileau",t:"Vingt fois sur le métier remettez votre ouvrage.",o:"L'Art poétique, 1674",x:"Le conseil de Boileau aux écrivains : se hâter lentement et retravailler sans relâche.",th:"sagesse",mm:["Vingt","Cent","Dix","Trois"]},
+{id:"c14",a:"larochefoucauld",t:"Nous avons tous assez de force pour supporter les maux d'autrui.",o:"Maximes, 1665",x:"Une pointe d'ironie : il est facile d'être courageux face aux malheurs des autres.",th:"sagesse",mm:["force","argent","raison","place"]},
+{id:"c15",a:"voltaire",t:"Il faut cultiver notre jardin.",o:"Candide, 1759",x:"La dernière phrase du conte : après tant d'aventures, Candide préfère le travail concret aux grandes théories.",th:"sagesse",mm:["jardin","esprit","chemin","village"]},
+{id:"c16",a:"voltaire",t:"Le mieux est l'ennemi du bien.",o:"La Bégueule, 1772",x:"Voltaire reprend un vieux proverbe italien : à trop vouloir la perfection, on gâche ce qui était bon.",th:"sagesse",mm:["ennemi","frère","maître","reflet"]},
+{id:"c17",a:"rousseau",t:"L'homme est né libre, et partout il est dans les fers.",o:"Du contrat social, 1762",x:"L'ouverture du premier chapitre : Rousseau cherche ce qui peut rendre une autorité légitime.",th:"sagesse",mm:["libre","seul","bon","nu"]},
+{id:"c18",a:"beaumarchais",t:"Je me presse de rire de tout, de peur d'être obligé d'en pleurer.",o:"Le Barbier de Séville, 1775",x:"C'est la philosophie de Figaro, valet malicieux à qui la vie n'a pas fait de cadeaux.",th:"sagesse",mm:["rire","parler","chanter","douter"]},
+{id:"c19",a:"chamfort",t:"La plus perdue de toutes les journées est celle où l'on n'a pas ri.",o:"Maximes et pensées, 1795",x:"Publiée après sa mort, une invitation à ne jamais laisser filer une journée sans rire.",th:"sagesse",mm:["journées","années","saisons","soirées"]},
+{id:"c20",a:"rabelais",t:"Science sans conscience n'est que ruine de l'âme.",o:"Pantagruel, 1532",x:"Gargantua l'écrit dans une lettre à son fils : le savoir doit toujours s'accompagner de morale.",th:"sagesse",mm:["ruine","prison","ombre","poison"]},
+{id:"c21",a:"hugo",t:"Ceux qui vivent, ce sont ceux qui luttent.",o:"Les Châtiments, 1853",x:"Écrit en exil, contre Napoléon III : vivre vraiment, c'est se battre pour ses idées.",th:"sagesse",mm:["luttent","aiment","rêvent","chantent"]},
+{id:"c22",a:"hugo",t:"Aimer ou avoir aimé, cela suffit. Ne demandez rien ensuite.",o:"Les Misérables, 1862",x:"Le narrateur parle de l'amour de Marius et Cosette : avoir aimé suffit à éclairer toute une vie.",th:"amour",mm:["suffit","compte","console","demeure"]},
+{id:"c23",a:"lamartine",t:"Un seul être vous manque, et tout est dépeuplé.",o:"Méditations poétiques, « L'Isolement », 1820",x:"Le poète pleure une femme aimée et disparue : sans elle, le monde entier lui semble vide.",th:"amour",mm:["dépeuplé","désolé","effacé","glacé"]},
+{id:"c24",a:"lamartine",t:"Ô temps ! suspends ton vol, et vous, heures propices ! / Suspendez votre cours !",o:"Méditations poétiques, « Le Lac », 1820",x:"Le poète revient seul au bord du lac du Bourget, où il a aimé une femme qui ne viendra plus.",th:"temps",long:1,mm:["propices","fidèles","légères","paisibles"]},
+{id:"c25",a:"musset",t:"Qu'importe le flacon, pourvu qu'on ait l'ivresse.",o:"La Coupe et les lèvres, 1832",x:"Tiré de la dédicace du poème, où Musset défend sa liberté de poète. Le vers est devenu proverbe.",th:"sagesse",mm:["ivresse","sagesse","jeunesse","tendresse"]},
+{id:"c26",a:"sand",t:"Il n'y a qu'un bonheur dans la vie, c'est d'aimer et d'être aimé.",o:"Correspondance, 1862",x:"Une phrase tirée de ses lettres : George Sand en a écrit des milliers, à ses amis, à ses enfants, aux artistes de son temps.",th:"amour",mm:["bonheur","devoir","secret","trésor"]},
+{id:"c27",a:"baudelaire",t:"Les parfums, les couleurs et les sons se répondent.",o:"Les Fleurs du mal, « Correspondances », 1857",x:"Pour Baudelaire, les sens se font écho : un parfum peut éveiller une couleur, un son un souvenir.",th:"sagesse",mm:["répondent","confondent","mélangent","rencontrent"]},
+{id:"c28",a:"baudelaire",t:"Là, tout n'est qu'ordre et beauté, / Luxe, calme et volupté.",o:"Les Fleurs du mal, « L'Invitation au voyage », 1857",x:"Le refrain du poème : le poète rêve d'un pays idéal où vivre avec la femme aimée.",th:"voyage",long:1,mm:["volupté","gaieté","clarté","bonté"]},
+{id:"c29",a:"verlaine",t:"Les sanglots longs / Des violons / De l'automne / Blessent mon cœur / D'une langueur / Monotone.",o:"Poèmes saturniens, « Chanson d'automne », 1866",x:"En juin 1944, la radio de Londres diffuse ces vers pour annoncer le Débarquement aux résistants.",th:"automne",long:1,mm:["langueur","douceur","rumeur","lenteur"]},
+{id:"c30",a:"verlaine",t:"De la musique avant toute chose",o:"Jadis et naguère, « Art poétique », 1884",x:"Le premier vers de son art poétique : pour Verlaine, un poème doit d'abord chanter.",th:"sagesse",mm:["musique","lumière","douceur","couleur"]},
+{id:"c31",a:"verlaine",t:"Dans l'interminable / Ennui de la plaine / La neige incertaine / Luit comme du sable.",o:"Romances sans paroles, 1874",x:"Un paysage d'hiver tout en blanc et en silence, où la neige se confond avec le sable.",th:"hiver",long:1,mm:["sable","givre","verre","marbre"]},
+{id:"c32",a:"rimbaud",t:"Je est un autre.",o:"Lettre à Paul Demeny, 1871",x:"Dans sa « lettre du voyant », Rimbaud, seize ans, affirme que le poète ne se connaît pas lui-même.",th:"sagesse",mm:["autre","poète","songe","rêve"]},
+{id:"c33",a:"rimbaud",t:"On n'est pas sérieux, quand on a dix-sept ans.",o:"Poésies, « Roman », 1870",x:"Le premier vers du poème « Roman »… que Rimbaud écrit alors qu'il n'a que quinze ans.",th:"temps",mm:["sérieux","heureux","curieux","peureux"]},
+{id:"c34",a:"maupassant",t:"La vie, voyez-vous, ça n'est jamais si bon ni si mauvais qu'on croit.",o:"Une vie, 1883",x:"Les derniers mots du roman, prononcés par Rosalie, la servante fidèle de Jeanne.",th:"sagesse",mm:["mauvais","triste","cruel","long"]},
+{id:"c35",a:"zola",t:"La vérité est en marche et rien ne l'arrêtera.",o:"Le Figaro, 1897",x:"Zola écrit ces mots au début de son combat pour le capitaine Dreyfus, condamné à tort.",th:"sagesse",mm:["vérité","justice","lumière","colère"]},
+{id:"c36",a:"proust",t:"Les vrais paradis sont les paradis qu'on a perdus.",o:"Le Temps retrouvé, 1927",x:"Pour Proust, le bonheur se révèle souvent après coup, quand la mémoire le fait revivre.",th:"temps",mm:["perdus","rêvés","cachés","quittés"]},
+{id:"c37",a:"apollinaire",t:"Il est grand temps de rallumer les étoiles.",o:"Les Mamelles de Tirésias, 1917",x:"Lancée dans le prologue de sa pièce, en pleine guerre : une invitation à rendre l'espoir et la poésie au monde.",th:"hiver",mm:["étoiles","lampes","bougies","lanternes"]},
+{id:"c38",a:"nelligan",t:"Ah ! comme la neige a neigé ! / Ma vitre est un jardin de givre.",o:"« Soir d'hiver », 1903",x:"Le poète québécois fait de l'hiver le miroir de sa mélancolie.",th:"hiver",long:1,mm:["givre","glace","roses","songes"]},
+{id:"n1",a:"hugo",t:"Demain, dès l'aube, à l'heure où blanchit la campagne, / Je partirai.",o:"Les Contemplations, 1856",x:"Hugo marche vers la tombe de sa fille Léopoldine, noyée dans la Seine quatre ans plus tôt.",th:"temps",long:1,mm:["aube","nuit","aurore","brume"]},
+{id:"n2",a:"hugo",t:"La mélancolie, c'est le bonheur d'être triste.",o:"Les Travailleurs de la mer, 1866",x:"Un roman écrit à Guernesey, face à la mer, pendant l'exil du poète.",th:"automne",mm:["bonheur","malheur","plaisir","besoin"]},
+{id:"n3",a:"hugo",t:"Le beau est aussi utile que l'utile.",o:"Les Misérables, 1862",x:"Monseigneur Myriel répond ainsi à ceux qui veulent remplacer ses fleurs par des salades.",th:"nature",mm:["beau","vrai","bon","rare"]},
+{id:"n4",a:"hugo",t:"Lorsque l'enfant paraît, le cercle de famille / Applaudit à grands cris.",o:"Les Feuilles d'automne, 1831",x:"Un poème célèbre sur la joie que répand un enfant dans une maison.",th:"amour",long:1,mm:["enfant","soleil","printemps","bonheur"]},
+{id:"n5",a:"hugo",t:"Oh ! combien de marins, combien de capitaines / Qui sont partis joyeux pour des courses lointaines",o:"Les Rayons et les Ombres, « Oceano Nox », 1840",x:"Hugo rend hommage aux marins disparus en mer, que plus personne ne nomme.",th:"voyage",long:1,mm:["joyeux","heureux","nombreux","fiévreux"]},
+{id:"n6",a:"hugo",t:"On résiste à l'invasion des armées ; on ne résiste pas à l'invasion des idées.",o:"Histoire d'un crime, 1877",x:"Un récit du coup d'État de 1851, que Hugo a vécu de près avant de partir en exil.",th:"sagesse",long:1,mm:["idées","rêves","mots","livres"]},
+{id:"n7",a:"hugo",t:"Je suis tombé par terre, / C'est la faute à Voltaire, / Le nez dans le ruisseau, / C'est la faute à Rousseau.",o:"Les Misérables, 1862",x:"La chanson insolente que fredonne le petit Gavroche sur les barricades.",th:"sagesse",long:1,mm:["ruisseau","caniveau","berceau","chapeau"]},
+{id:"n8",a:"hugo",t:"Je suis une force qui va !",o:"Hernani, 1830",x:"Hernani se décrit à Doña Sol. La première de la pièce déclencha une véritable bataille entre classiques et romantiques.",th:"sagesse",mm:["force","flamme","ombre","étoile"]},
+{id:"n9",a:"hugo",t:"Waterloo ! Waterloo ! Waterloo ! morne plaine !",o:"Les Châtiments, « L'Expiation », 1853",x:"Le célèbre vers sur la défaite de Napoléon Ier, dans un long poème sur la chute de l'Empire.",th:"automne",mm:["morne","vaste","froide","sombre"]},
+{id:"n10",a:"hugo",t:"Il neigeait. On était vaincu par sa conquête.",o:"Les Châtiments, « L'Expiation », 1853",x:"La retraite de Russie : la Grande Armée de Napoléon se défait dans l'hiver.",th:"hiver",mm:["neigeait","pleuvait","ventait","gelait"]},
+{id:"n11",a:"hugo",t:"Cette faucille d'or dans le champ des étoiles.",o:"La Légende des siècles, « Booz endormi », 1859",x:"Le dernier vers du poème : Ruth contemple le croissant de lune comme une faucille oubliée.",th:"nature",mm:["faucille","couronne","lanterne","épée"]},
+{id:"n12",a:"hugo",t:"Ver de terre amoureux d'une étoile",o:"Ruy Blas, 1838",x:"Ruy Blas, simple valet, se désole d'aimer la reine d'Espagne.",th:"amour",mm:["étoile","reine","fleur","déesse"]},
+{id:"n13",a:"hugo",t:"Bon appétit, messieurs !",o:"Ruy Blas, 1838",x:"Ruy Blas apostrophe les ministres qui pillent l'Espagne : une tirade restée célèbre.",th:"sagesse",mm:["appétit","courage","voyage","dimanche"]},
+{id:"n14",a:"hugo",t:"La musique exprime ce qui ne peut être dit et sur quoi il est impossible de rester silencieux.",o:"William Shakespeare, 1864",x:"Un essai que Hugo, en exil, consacre au génie en général et à Shakespeare en particulier.",th:"sagesse",long:1,mm:["musique","poésie","peinture","prière"]},
+{id:"n15",a:"hugo",t:"L'enfer est tout entier dans ce mot : solitude.",o:"La Fin de Satan",x:"Un grand poème inachevé, publié après la mort de Hugo.",th:"hiver",mm:["solitude","silence","absence","oubli"]},
+{id:"n16",a:"hugo",t:"Il dort. Quoique le sort fût pour lui bien étrange, / Il vivait. Il mourut quand il n'eut plus son ange.",o:"Les Misérables, 1862",x:"Les vers griffonnés sur la tombe sans nom de Jean Valjean, au tout dernier chapitre.",th:"amour",long:1,mm:["ange","âme","fille","étoile"]},
+{id:"n17",a:"baudelaire",t:"Il faut être toujours ivre. Tout est là.",o:"Le Spleen de Paris, « Enivrez-vous »",x:"Ivre de quoi ? « De vin, de poésie ou de vertu, à votre guise », précise le poète.",th:"sagesse",mm:["ivre","libre","prêt","jeune"]},
+{id:"n18",a:"baudelaire",t:"Mon enfant, ma sœur, / Songe à la douceur / D'aller là-bas vivre ensemble !",o:"Les Fleurs du mal, « L'Invitation au voyage », 1857",x:"Le début du poème, une invitation tendre à partir ensemble vers un pays rêvé.",th:"voyage",long:1,mm:["douceur","chaleur","lueur","fraîcheur"]},
+{id:"n19",a:"baudelaire",t:"Hypocrite lecteur, — mon semblable, — mon frère !",o:"Les Fleurs du mal, « Au lecteur », 1857",x:"Le dernier vers du poème d'ouverture : Baudelaire prend le lecteur à partie.",th:"sagesse",mm:["frère","maître","double","ami"]},
+{id:"n20",a:"baudelaire",t:"Ses ailes de géant l'empêchent de marcher.",o:"Les Fleurs du mal, « L'Albatros », 1857",x:"L'albatros, roi du ciel mais maladroit sur le pont du navire, est l'image du poète parmi les hommes.",th:"voyage",mm:["géant","oiseau","ange","prince"]},
+{id:"n21",a:"baudelaire",t:"Homme libre, toujours tu chériras la mer !",o:"Les Fleurs du mal, « L'Homme et la Mer », 1857",x:"Pour Baudelaire, la mer est un miroir où l'homme contemple son âme.",th:"voyage",mm:["mer","terre","vie","nuit"]},
+{id:"n22",a:"baudelaire",t:"Sois sage, ô ma Douleur, et tiens-toi plus tranquille.",o:"Les Fleurs du mal, « Recueillement », 1868",x:"Le poète parle à sa peine comme on calme un enfant, au tomber du soir.",th:"automne",mm:["sage","douce","calme","belle"]},
+{id:"n23",a:"baudelaire",t:"La plus belle des ruses du diable est de vous persuader qu'il n'existe pas !",o:"Le Spleen de Paris, « Le Joueur généreux »",x:"Un poème en prose où le narrateur passe une soirée étonnante avec le diable en personne.",th:"sagesse",long:1,mm:["diable","destin","temps","hasard"]},
+{id:"n24",a:"baudelaire",t:"J'ai plus de souvenirs que si j'avais mille ans.",o:"Les Fleurs du mal, « Spleen », 1857",x:"Le premier vers du poème : la mémoire du poète est plus encombrée qu'un vieux meuble.",th:"temps",mm:["souvenirs","chagrins","regrets","secrets"]},
+{id:"n25",a:"baudelaire",t:"Valse mélancolique et langoureux vertige !",o:"Les Fleurs du mal, « Harmonie du soir », 1857",x:"Le soir, les parfums et les sons tournent dans l'air comme une valse.",th:"automne",mm:["vertige","voyage","mirage","nuage"]},
+{id:"n26",a:"baudelaire",t:"Un éclair… puis la nuit ! — Fugitive beauté",o:"Les Fleurs du mal, « À une passante », 1857",x:"Dans la foule de Paris, le poète croise une inconnue qu'il ne reverra jamais.",th:"amour",mm:["beauté","passante","lumière","jeunesse"]},
+{id:"n27",a:"baudelaire",t:"Ô toi que j'eusse aimée, ô toi qui le savais !",o:"Les Fleurs du mal, « À une passante », 1857",x:"Le dernier vers du poème : un amour possible, deviné l'espace d'un regard.",th:"amour",mm:["aimée","suivie","connue","revue"]},
+{id:"n28",a:"verlaine",t:"Il pleure dans mon cœur / Comme il pleut sur la ville",o:"Romances sans paroles, 1874",x:"Un poème où la pluie et la tristesse se confondent, sans que le poète sache pourquoi.",th:"automne",long:1,mm:["ville","plaine","mer","forêt"]},
+{id:"n29",a:"verlaine",t:"Je fais souvent ce rêve étrange et pénétrant / D'une femme inconnue, et que j'aime, et qui m'aime",o:"Poèmes saturniens, « Mon rêve familier », 1866",x:"Une femme rêvée, toujours la même et jamais tout à fait la même.",th:"amour",long:1,mm:["inconnue","lointaine","disparue","endormie"]},
+{id:"n30",a:"verlaine",t:"Le ciel est, par-dessus le toit, / Si bleu, si calme !",o:"Sagesse, 1881",x:"Écrit en prison, à Mons : de sa cellule, Verlaine ne voit qu'un coin de ciel.",th:"nature",long:1,mm:["calme","doux","clair","pur"]},
+{id:"n31",a:"verlaine",t:"Dis, qu'as-tu fait, toi que voilà, / De ta jeunesse ?",o:"Sagesse, 1881",x:"Le poète, en prison, s'interroge sur sa vie gâchée.",th:"temps",mm:["jeunesse","tendresse","richesse","sagesse"]},
+{id:"n32",a:"verlaine",t:"Et tout le reste est littérature.",o:"Jadis et naguère, « Art poétique », 1884",x:"Le dernier vers de son art poétique : tout ce qui ne chante pas n'est que du remplissage.",th:"sagesse",mm:["littérature","bavardage","fumée","poussière"]},
+{id:"n33",a:"verlaine",t:"Voici des fruits, des fleurs, des feuilles et des branches",o:"Romances sans paroles, « Green », 1874",x:"Le premier vers d'un poème d'amour, offert comme un bouquet.",th:"nature",mm:["branches","graines","herbes","racines"]},
+{id:"n34",a:"verlaine",t:"Et je m'en vais / Au vent mauvais / Qui m'emporte",o:"Poèmes saturniens, « Chanson d'automne », 1866",x:"La fin de la chanson : le poète se laisse emporter comme une feuille morte.",th:"automne",mm:["mauvais","léger","du soir","glacé"]},
+{id:"n35",a:"rimbaud",t:"Elle est retrouvée. / Quoi ? — L'Éternité. / C'est la mer allée / Avec le soleil.",o:"Derniers vers, « L'Éternité », 1872",x:"Une vision lumineuse : l'éternité, c'est la mer qui se mêle au soleil.",th:"voyage",long:1,mm:["soleil","ciel","vent","nuit"]},
+{id:"n36",a:"rimbaud",t:"Il faut être absolument moderne.",o:"Une saison en enfer, 1873",x:"L'un des derniers mots du livre, avant que Rimbaud ne cesse d'écrire.",th:"sagesse",mm:["moderne","libre","sincère","heureux"]},
+{id:"n37",a:"rimbaud",t:"Je m'en allais, les poings dans mes poches crevées",o:"Poésies, « Ma Bohème », 1870",x:"Le jeune Rimbaud part sur les routes, pauvre et heureux, avec les étoiles pour auberge.",th:"voyage",mm:["crevées","trouées","vides","usées"]},
+{id:"n38",a:"rimbaud",t:"A noir, E blanc, I rouge, U vert, O bleu : voyelles",o:"Poésies, « Voyelles »",x:"Rimbaud donne une couleur à chaque voyelle : un sonnet resté mystérieux.",th:"sagesse",mm:["voyelles","couleurs","lettres","merveilles"]},
+{id:"n39",a:"rimbaud",t:"Par les soirs bleus d'été, j'irai dans les sentiers",o:"Poésies, « Sensation », 1870",x:"Un poème de jeunesse plein de liberté, écrit à quinze ans.",th:"nature",mm:["sentiers","jardins","champs","bois"]},
+{id:"n40",a:"rimbaud",t:"C'est un trou de verdure où chante une rivière",o:"Poésies, « Le Dormeur du val », 1870",x:"Un paysage paisible… qui cache un soldat mort : un poème contre la guerre.",th:"nature",mm:["rivière","fontaine","alouette","cigale"]},
+{id:"n41",a:"rimbaud",t:"Comme je descendais des Fleuves impassibles",o:"Poésies, « Le Bateau ivre », 1871",x:"Le premier vers d'un long voyage rêvé, écrit par un garçon qui n'avait jamais vu la mer.",th:"voyage",mm:["impassibles","immobiles","paisibles","invisibles"]},
+{id:"n42",a:"musset",t:"Le seul bien qui me reste au monde / Est d'avoir quelquefois pleuré.",o:"Poésies nouvelles, « Tristesse », 1840",x:"Un court poème de lassitude, où les larmes deviennent un trésor.",th:"automne",long:1,mm:["pleuré","chanté","aimé","rêvé"]},
+{id:"n43",a:"musset",t:"Les plus désespérés sont les chants les plus beaux",o:"Poésies nouvelles, « La Nuit de mai », 1835",x:"La Muse explique au poète que la douleur nourrit la poésie.",th:"sagesse",mm:["beaux","doux","purs","vrais"]},
+{id:"n44",a:"musset",t:"Poète, prends ton luth et me donne un baiser",o:"Poésies nouvelles, « La Nuit de mai », 1835",x:"Le premier vers du poème : la Muse vient réveiller le poète par une nuit de printemps.",th:"amour",mm:["baiser","sourire","conseil","refrain"]},
+{id:"n45",a:"musset",t:"J'ai souffert souvent, je me suis trompé quelquefois, mais j'ai aimé.",o:"On ne badine pas avec l'amour, 1834",x:"Perdican défend l'amour malgré ses blessures, dans une réplique devenue célèbre.",th:"amour",mm:["aimé","vécu","chanté","rêvé"]},
+{id:"n46",a:"musset",t:"Il faut qu'une porte soit ouverte ou fermée.",o:"Proverbe en un acte, 1845",x:"Le titre d'une courte comédie : il faut savoir choisir, même en amour.",th:"sagesse",mm:["porte","fenêtre","âme","boîte"]},
+{id:"n47",a:"musset",t:"Mon verre n'est pas grand, mais je bois dans mon verre.",o:"La Coupe et les lèvres, 1832",x:"Musset défend son originalité : il préfère sa propre voix, même modeste.",th:"sagesse",mm:["verre","jardin","pays","cœur"]},
+{id:"n48",a:"musset",t:"Je suis venu trop tard dans un monde trop vieux.",o:"Poésies, « Rolla », 1833",x:"Le cri d'une génération née après l'épopée napoléonienne, qui se sent sans avenir.",th:"temps",mm:["vieux","froid","gris","las"]},
+{id:"n49",a:"musset",t:"Ah ! frappe-toi le cœur, c'est là qu'est le génie.",o:"Poésies nouvelles, « À mon ami Édouard B. »",x:"Pour Musset, la vraie poésie vient du sentiment plus que de l'habileté.",th:"sagesse",mm:["génie","secret","trésor","bonheur"]},
+{id:"n50",a:"lamartine",t:"Objets inanimés, avez-vous donc une âme / Qui s'attache à notre âme et la force d'aimer ?",o:"Harmonies poétiques et religieuses, « Milly ou la terre natale », 1830",x:"Le poète se souvient de la maison de son enfance, en Bourgogne.",th:"temps",long:1,mm:["âme","voix","mémoire","vie"]},
+{id:"n51",a:"lamartine",t:"Ainsi, toujours poussés vers de nouveaux rivages, / Dans la nuit éternelle emportés sans retour",o:"Méditations poétiques, « Le Lac », 1820",x:"Les premiers vers du « Lac » : la fuite du temps, que rien ne peut arrêter.",th:"temps",long:1,mm:["rivages","voyages","horizons","orages"]},
+{id:"n52",a:"lamartine",t:"L'homme est un dieu tombé qui se souvient des cieux.",o:"Méditations poétiques, « L'Homme », 1820",x:"Un poème adressé à Lord Byron, sur la grandeur et la misère de l'homme.",th:"sagesse",mm:["cieux","dieux","jeux","vœux"]},
+{id:"n53",a:"vigny",t:"Seul le silence est grand ; tout le reste est faiblesse.",o:"Les Destinées, « La Mort du loup », 1843",x:"Un loup meurt sans un cri devant les chasseurs : une leçon de dignité.",th:"sagesse",mm:["silence","courage","travail","combat"]},
+{id:"n54",a:"vigny",t:"Gémir, pleurer, prier est également lâche.",o:"Les Destinées, « La Mort du loup », 1843",x:"Le poète tire la morale du loup : affronter son sort en silence.",th:"sagesse",mm:["lâche","vain","triste","sage"]},
+{id:"n55",a:"vigny",t:"J'aime le son du Cor, le soir, au fond des bois.",o:"Poèmes antiques et modernes, « Le Cor », 1826",x:"Le premier vers du poème, qui évoque le cor de Roland à Roncevaux.",th:"automne",mm:["Cor","vent","soir","chant"]},
+{id:"n56",a:"vigny",t:"Aimez ce que jamais on ne verra deux fois.",o:"Les Destinées, « La Maison du berger », 1844",x:"Une invitation à chérir ce qui est fragile et unique.",th:"amour",mm:["Aimez","Gardez","Chantez","Regardez"]},
+{id:"n57",a:"nerval",t:"Je suis le Ténébreux, — le Veuf, — l'Inconsolé",o:"Les Chimères, « El Desdichado », 1854",x:"Le premier vers d'un sonnet mystérieux où le poète se peint en prince déchu.",th:"automne",mm:["Inconsolé","Oublié","Exilé","Désolé"]},
+{id:"n58",a:"nerval",t:"Ma seule Étoile est morte, — et mon luth constellé / Porte le Soleil noir de la Mélancolie.",o:"Les Chimères, « El Desdichado », 1854",x:"L'image du « soleil noir » est devenue l'emblème de la mélancolie.",th:"automne",long:1,mm:["noir","froid","pâle","mort"]},
+{id:"n59",a:"nerval",t:"Il est un air pour qui je donnerais / Tout Rossini, tout Mozart et tout Weber",o:"Odelettes, « Fantaisie », 1832",x:"Un vieil air tout simple réveille chez le poète le souvenir d'une vie antérieure.",th:"temps",long:1,mm:["air","chant","son","mot"]},
+{id:"n60",a:"gautier",t:"Il n'y a de vraiment beau que ce qui ne peut servir à rien.",o:"Préface de Mademoiselle de Maupin, 1835",x:"Une préface provocante : l'art n'a pas à être utile.",th:"sagesse",mm:["beau","vrai","grand","libre"]},
+{id:"n61",a:"gautier",t:"Tout passe. — L'art robuste / Seul a l'éternité.",o:"Émaux et Camées, « L'Art », 1857",x:"Les empires tombent, mais une œuvre bien ciselée demeure.",th:"temps",mm:["éternité","vérité","beauté","liberté"]},
+{id:"n62",a:"mallarme",t:"La chair est triste, hélas ! et j'ai lu tous les livres.",o:"Poésies, « Brise marine », 1865",x:"Lassé de tout, le poète rêve de prendre la mer vers l'inconnu.",th:"voyage",mm:["livres","poèmes","romans","contes"]},
+{id:"n63",a:"mallarme",t:"Donner un sens plus pur aux mots de la tribu",o:"Poésies, « Le Tombeau d'Edgar Poe », 1877",x:"Pour Mallarmé, c'est la mission du poète : redonner aux mots leur éclat.",th:"sagesse",mm:["pur","neuf","clair","doux"]},
+{id:"n64",a:"mallarme",t:"Un coup de dés jamais n'abolira le hasard",o:"Un coup de dés, 1897",x:"Un poème révolutionnaire, dont les mots sont dispersés sur la page comme une partition.",th:"sagesse",mm:["hasard","destin","silence","temps"]},
+{id:"n65",a:"mallarme",t:"Le vierge, le vivace et le bel aujourd'hui",o:"Poésies, « Le Cygne », 1885",x:"Le premier vers d'un sonnet où un cygne reste prisonnier de la glace.",th:"hiver",mm:["aujourd'hui","matin","hiver","printemps"]},
+{id:"n66",a:"apollinaire",t:"Sous le pont Mirabeau coule la Seine / Et nos amours",o:"Alcools, « Le Pont Mirabeau », 1913",x:"Écrit après sa rupture avec la peintre Marie Laurencin : l'amour s'en va comme l'eau du fleuve.",th:"amour",long:1,mm:["Seine","Loire","pluie","vie"]},
+{id:"n67",a:"apollinaire",t:"Vienne la nuit sonne l'heure / Les jours s'en vont je demeure",o:"Alcools, « Le Pont Mirabeau », 1913",x:"Le refrain du poème, sans aucune ponctuation, comme l'eau de la Seine qui coule sous le pont.",th:"temps",mm:["demeure","pleure","attends","souris"]},
+{id:"n68",a:"apollinaire",t:"Les souvenirs sont cors de chasse / Dont meurt le bruit parmi le vent",o:"Alcools, « Cors de chasse », 1913",x:"Les derniers vers du recueil : les souvenirs s'éloignent comme un son dans la forêt.",th:"automne",long:1,mm:["vent","bois","soir","temps"]},
+{id:"n69",a:"apollinaire",t:"À la fin tu es las de ce monde ancien",o:"Alcools, « Zone », 1913",x:"Le premier vers du recueil, tourné vers la modernité, les avions et la tour Eiffel.",th:"temps",mm:["ancien","éteint","trop vieux","lointain"]},
+{id:"n70",a:"apollinaire",t:"Mon Automne éternelle ô ma saison mentale",o:"Alcools, « Signe », 1913",x:"Le poète se dit soumis à l'automne, la saison de la mélancolie.",th:"automne",mm:["mentale","fatale","natale","royale"]},
+{id:"n71",a:"apollinaire",t:"Le pré est vénéneux mais joli en automne",o:"Alcools, « Les Colchiques », 1913",x:"Les colchiques, fleurs violettes et toxiques, deviennent l'image des yeux d'une femme aimée.",th:"automne",mm:["joli","doux","vert","beau"]},
+{id:"n72",a:"valery",t:"Le vent se lève !… Il faut tenter de vivre !",o:"Charmes, « Le Cimetière marin », 1920",x:"Après une longue méditation sur la mort, un élan vers la vie, face à la mer de Sète.",th:"voyage",mm:["vivre","partir","sourire","courir"]},
+{id:"n73",a:"valery",t:"Nous autres, civilisations, nous savons maintenant que nous sommes mortelles.",o:"La Crise de l'esprit, 1919",x:"Écrit au lendemain de la Grande Guerre : même les plus grandes cultures peuvent disparaître.",th:"temps",long:1,mm:["mortelles","fragiles","fautives","vivantes"]},
+{id:"n74",a:"valery",t:"Ce toit tranquille, où marchent des colombes",o:"Charmes, « Le Cimetière marin », 1920",x:"Le premier vers : la mer scintillante, vue d'en haut, ressemble à un toit où passent des voiles blanches.",th:"nature",mm:["colombes","mouettes","nuages","étoiles"]},
+{id:"n75",a:"valery",t:"Patience, patience, / Patience dans l'azur !",o:"Charmes, « Palme », 1922",x:"Comme le palmier qui mûrit lentement ses fruits, il faut savoir attendre.",th:"sagesse",mm:["azur","silence","l'ombre","le vent"]},
+{id:"n76",a:"proust",t:"Longtemps, je me suis couché de bonne heure.",o:"Du côté de chez Swann, 1913",x:"La toute première phrase d'À la recherche du temps perdu, l'une des plus célèbres de la littérature française.",th:"temps",mm:["Longtemps","Souvent","Toujours","Jadis"]},
+{id:"n77",a:"proust",t:"Le bonheur est salutaire pour les corps, mais c'est le chagrin qui développe les forces de l'esprit.",o:"Le Temps retrouvé, 1927",x:"Pour Proust, les peines nourrissent l'œuvre de l'écrivain.",th:"sagesse",long:1,mm:["chagrin","travail","silence","hasard"]},
+{id:"n78",a:"proust",t:"Il faut laisser les jolies femmes aux hommes sans imagination.",o:"Albertine disparue, 1925",x:"Une pointe d'ironie : l'imagination embellit ce qu'on aime bien plus que la réalité.",th:"amour",mm:["imagination","patience","fortune","esprit"]},
+{id:"n79",a:"france",t:"Le hasard, c'est peut-être le pseudonyme de Dieu, quand il ne veut pas signer.",o:"Le Jardin d'Épicure, 1894",x:"Un recueil de réflexions plein d'ironie et de douceur.",th:"sagesse",long:1,mm:["signer","parler","sortir","répondre"]},
+{id:"n80",a:"renard",t:"Si l'on bâtissait la maison du bonheur, la plus grande pièce en serait la salle d'attente.",o:"Journal",x:"Jules Renard a tenu son journal pendant plus de vingt ans : un trésor de petites phrases.",th:"sagesse",long:1,mm:["attente","musique","lecture","fête"]},
+{id:"n81",a:"renard",t:"Écrire, c'est une façon de parler sans être interrompu.",o:"Journal",x:"Une définition malicieuse de l'écriture, signée d'un maître de la phrase courte.",th:"sagesse",mm:["interrompu","entendu","compris","regardé"]},
+{id:"n82",a:"renard",t:"Le style, c'est l'oubli de tous les styles.",o:"Journal",x:"Pour Renard, le vrai style ne se remarque pas.",th:"sagesse",mm:["oubli","choix","miroir","refus"]},
+{id:"n83",a:"renard",t:"Tout le monde ne peut pas être orphelin !",o:"Poil de Carotte, 1894",x:"Le dernier mot du livre, lancé par l'enfant mal-aimé à son père : cruel et drôle à la fois.",th:"sagesse",mm:["orphelin","heureux","parfait","premier"]},
+{id:"n84",a:"rostand",t:"C'est un roc !… c'est un pic !… c'est un cap ! / Que dis-je, c'est un cap ?… C'est une péninsule !",o:"Cyrano de Bergerac, 1897",x:"La fameuse « tirade du nez » : Cyrano se moque de lui-même mieux que personne.",th:"sagesse",long:1,mm:["péninsule","montagne","colline","falaise"]},
+{id:"n85",a:"rostand",t:"Mais on ne se bat pas dans l'espoir du succès ! / Non ! non, c'est bien plus beau lorsque c'est inutile !",o:"Cyrano de Bergerac, 1897",x:"Cyrano, mourant, affronte ses vieux ennemis : le mensonge, la lâcheté, la sottise.",th:"sagesse",long:1,mm:["inutile","difficile","fragile","tranquille"]},
+{id:"n86",a:"rostand",t:"Un baiser, mais à tout prendre, qu'est-ce ? / Un serment fait d'un peu plus près",o:"Cyrano de Bergerac, 1897",x:"La scène du balcon : caché dans l'ombre, Cyrano parle d'amour à Roxane à la place de Christian.",th:"amour",long:1,mm:["serment","secret","sourire","soupir"]},
+{id:"n87",a:"rostand",t:"Je me les sers moi-même, avec assez de verve, / Mais je ne permets pas qu'un autre me les serve.",o:"Cyrano de Bergerac, 1897",x:"La fin de la tirade du nez : Cyrano peut se moquer de lui, mais personne d'autre !",th:"sagesse",long:1,mm:["verve","adresse","esprit","finesse"]},
+{id:"n88",a:"rostand",t:"À la fin de l'envoi, je touche.",o:"Cyrano de Bergerac, 1897",x:"Cyrano compose une ballade tout en se battant en duel… et touche son adversaire au dernier vers.",th:"sagesse",mm:["touche","gagne","frappe","chante"]},
+{id:"n89",a:"rostand",t:"Ne pas monter bien haut, peut-être, mais tout seul !",o:"Cyrano de Bergerac, 1897",x:"La tirade des « Non, merci ! » : Cyrano refuse de flatter les puissants pour réussir.",th:"sagesse",mm:["seul","libre","fier","droit"]},
+{id:"n90",a:"gerard",t:"Car vois-tu, chaque jour je t'aime davantage, / Aujourd'hui plus qu'hier et bien moins que demain.",o:"Les Pipeaux, « L'Éternelle Chanson », 1889",x:"Un poème sur l'amour qui grandit avec les années, devenu l'un des plus offerts entre amoureux.",th:"amour",long:1,mm:["demain","toujours","jadis","naguère"]},
+{id:"n91",a:"racine",t:"Je l'aimais inconstant, qu'aurais-je fait fidèle ?",o:"Andromaque, 1667",x:"Hermione, délaissée par Pyrrhus, mesure toute la force de son amour.",th:"amour",mm:["fidèle","cruel","rebelle","heureux"]},
+{id:"n92",a:"racine",t:"Pour qui sont ces serpents qui sifflent sur vos têtes ?",o:"Andromaque, 1667",x:"Oreste, devenu fou, croit voir les Furies : un vers célèbre pour ses sifflements de « s ».",th:"sagesse",mm:["serpents","oiseaux","nuages","orages"]},
+{id:"n93",a:"racine",t:"Je le vis, je rougis, je pâlis à sa vue",o:"Phèdre, 1677",x:"Phèdre raconte le coup de foudre qui la saisit pour Hippolyte, le fils de son mari.",th:"amour",mm:["pâlis","souris","frémis","tremblai"]},
+{id:"n94",a:"racine",t:"Ariane, ma sœur, de quel amour blessée / Vous mourûtes aux bords où vous fûtes laissée !",o:"Phèdre, 1677",x:"Phèdre évoque sa sœur Ariane, abandonnée par Thésée sur une île.",th:"amour",long:1,mm:["blessée","lassée","bercée","glacée"]},
+{id:"n95",a:"racine",t:"Le jour n'est pas plus pur que le fond de mon cœur.",o:"Phèdre, 1677",x:"Hippolyte, accusé à tort, proclame son innocence.",th:"sagesse",mm:["pur","clair","doux","beau"]},
+{id:"n96",a:"racine",t:"Dans l'Orient désert quel devint mon ennui !",o:"Bérénice, 1670",x:"Antiochus se souvient du vide qu'il ressentait loin de Bérénice, qu'il aime en secret.",th:"amour",mm:["ennui","chagrin","destin","chemin"]},
+{id:"n97",a:"racine",t:"Sans argent l'honneur n'est qu'une maladie.",o:"Les Plaideurs, 1668",x:"Une réplique de la seule comédie de Racine, qui se moque des procès et des juges.",th:"sagesse",mm:["maladie","folie","comédie","fantaisie"]},
+{id:"n98",a:"corneille",t:"Rodrigue, as-tu du cœur ?",o:"Le Cid, 1637",x:"Don Diègue, offensé, demande à son fils s'il aura le courage de le venger.",th:"sagesse",mm:["cœur","temps","sang","fer"]},
+{id:"n99",a:"corneille",t:"Ô rage ! ô désespoir ! ô vieillesse ennemie ! / N'ai-je donc tant vécu que pour cette infamie ?",o:"Le Cid, 1637",x:"Don Diègue, trop vieux pour se battre, pleure l'affront qu'il vient de subir.",th:"temps",long:1,mm:["ennemie","cruelle","maudite","traîtresse"]},
+{id:"n100",a:"corneille",t:"Nous partîmes cinq cents ; mais par un prompt renfort / Nous nous vîmes trois mille en arrivant au port",o:"Le Cid, 1637",x:"Rodrigue raconte au roi sa victoire nocturne contre les Maures.",th:"voyage",long:1,mm:["port","fort","bord","nord"]},
+{id:"n101",a:"corneille",t:"Cette obscure clarté qui tombe des étoiles",o:"Le Cid, 1637",x:"Un vers célèbre pour son oxymore, dans le récit du combat nocturne.",th:"nature",mm:["clarté","beauté","bonté","fierté"]},
+{id:"n102",a:"corneille",t:"Je suis maître de moi comme de l'univers",o:"Cinna, 1641",x:"L'empereur Auguste choisit de pardonner à ceux qui ont comploté contre lui.",th:"sagesse",mm:["univers","monde","empire","destin"]},
+{id:"n103",a:"corneille",t:"Je suis jeune, il est vrai ; mais aux âmes bien nées / La valeur n'attend point le nombre des années.",o:"Le Cid, 1637",x:"Le jeune Rodrigue répond au comte, qui le croit trop jeune pour le défier.",th:"sagesse",long:1,mm:["années","journées","batailles","victoires"]},
+{id:"n104",a:"corneille",t:"Et le combat cessa faute de combattants.",o:"Le Cid, 1637",x:"La fin du récit de bataille de Rodrigue : il ne reste plus d'ennemis à combattre.",th:"sagesse",mm:["combattants","soldats","chevaux","courage"]},
+{id:"n105",a:"corneille",t:"Le temps est un grand maître, il règle bien des choses.",o:"Sertorius, 1662",x:"Un conseil de patience, dans une tragédie moins connue de Corneille.",th:"temps",mm:["maître","médecin","juge","sage"]},
+{id:"n106",a:"moliere",t:"Que diable allait-il faire dans cette galère ?",o:"Les Fourberies de Scapin, 1671",x:"Géronte, avare, se lamente qu'on lui réclame une rançon pour son fils : il répète sa plainte sans fin.",th:"sagesse",mm:["galère","affaire","rivière","colère"]},
+{id:"n107",a:"moliere",t:"Couvrez ce sein que je ne saurais voir.",o:"Le Tartuffe, 1669",x:"Le faux dévot Tartuffe joue la pudeur… tout en lorgnant la servante Dorine.",th:"sagesse",mm:["sein","bras","front","cou"]},
+{id:"n108",a:"moliere",t:"Il y a plus de quarante ans que je dis de la prose sans que j'en susse rien.",o:"Le Bourgeois gentilhomme, 1670",x:"Monsieur Jourdain découvre, émerveillé, qu'il fait de la prose depuis toujours.",th:"sagesse",long:1,mm:["prose","poésie","musique","morale"]},
+{id:"n109",a:"moliere",t:"Le poumon, le poumon, vous dis-je.",o:"Le Malade imaginaire, 1673",x:"Toinette, déguisée en médecin, répond « le poumon » à toutes les questions d'Argan.",th:"sagesse",mm:["poumon","cerveau","estomac","foie"]},
+{id:"n110",a:"moliere",t:"Je vis de bonne soupe, et non de beau langage.",o:"Les Femmes savantes, 1672",x:"Chrysale, bon bourgeois, préfère un bon repas aux discours savants de sa femme.",th:"sagesse",mm:["soupe","pain","vin","table"]},
+{id:"n111",a:"moliere",t:"Qui se sent morveux, qu'il se mouche.",o:"L'Avare, 1668",x:"Le valet La Flèche répond à son maître, qui se sent visé par ses moqueries.",th:"sagesse",mm:["mouche","cache","taise","sauve"]},
+{id:"n112",a:"moliere",t:"Au voleur ! au voleur ! à l'assassin ! au meurtrier !",o:"L'Avare, 1668",x:"Harpagon découvre qu'on lui a volé sa cassette : le célèbre monologue de l'avare.",th:"sagesse",mm:["voleur","secours","feu","fou"]},
+{id:"n113",a:"moliere",t:"Ah ! qu'en termes galants ces choses-là sont mises !",o:"Le Misanthrope, 1666",x:"Philinte s'extasie poliment sur un sonnet médiocre, que le franc Alceste trouve « bon à mettre au cabinet ».",th:"sagesse",mm:["galants","charmants","savants","touchants"]},
+{id:"n114",a:"moliere",t:"La parfaite raison fuit toute extrémité.",o:"Le Misanthrope, 1666",x:"Philinte conseille la modération à Alceste, qui voudrait une sincérité sans concession.",th:"sagesse",mm:["extrémité","vérité","société","vanité"]},
+{id:"n115",a:"moliere",t:"Oui, cela était autrefois ainsi ; mais nous avons changé tout cela.",o:"Le Médecin malgré lui, 1666",x:"Sganarelle, faux médecin, place le cœur à droite et le foie à gauche… avec aplomb.",th:"sagesse",mm:["changé","oublié","réglé","appris"]},
+{id:"n116",a:"lafontaine",t:"Apprenez que tout flatteur / Vit aux dépens de celui qui l'écoute.",o:"Fables, « Le Corbeau et le Renard », 1668",x:"Le renard empoche le fromage et la leçon : méfiez-vous des compliments.",th:"sagesse",long:1,mm:["flatteur","menteur","voleur","conteur"]},
+{id:"n117",a:"lafontaine",t:"Vous chantiez ? j'en suis fort aise. / Eh bien ! dansez maintenant.",o:"Fables, « La Cigale et la Fourmi », 1668",x:"La fourmi refuse de prêter son grain à la cigale, qui a chanté tout l'été.",th:"sagesse",mm:["dansez","jouez","priez","partez"]},
+{id:"n118",a:"lafontaine",t:"Patience et longueur de temps / Font plus que force ni que rage.",o:"Fables, « Le Lion et le Rat », 1668",x:"Le petit rat ronge maille après maille le filet qui retient le lion.",th:"sagesse",long:1,mm:["rage","courage","orage","ravage"]},
+{id:"n119",a:"lafontaine",t:"Selon que vous serez puissant ou misérable, / Les jugements de cour vous rendront blanc ou noir.",o:"Fables, « Les Animaux malades de la peste », 1678",x:"L'âne, qui a brouté un peu d'herbe, paie pour les crimes du lion et du loup.",th:"sagesse",long:1,mm:["noir","gris","pâle","rouge"]},
+{id:"n120",a:"lafontaine",t:"Ils ne mouraient pas tous, mais tous étaient frappés.",o:"Fables, « Les Animaux malades de la peste », 1678",x:"Une épidémie s'abat sur le royaume des animaux : un vers d'une grande économie.",th:"sagesse",mm:["frappés","touchés","malades","blessés"]},
+{id:"n121",a:"lafontaine",t:"Travaillez, prenez de la peine : / C'est le fonds qui manque le moins.",o:"Fables, « Le Laboureur et ses enfants », 1668",x:"Un père mourant fait croire à ses enfants qu'un trésor est caché dans son champ : le trésor, c'était le travail.",th:"sagesse",long:1,mm:["fonds","temps","pain","bien"]},
+{id:"n122",a:"lafontaine",t:"Je plie, et ne romps pas.",o:"Fables, « Le Chêne et le Roseau », 1668",x:"Le roseau, si frêle, résiste à la tempête qui déracine le chêne orgueilleux.",th:"nature",mm:["plie","tremble","chante","danse"]},
+{id:"n123",a:"lafontaine",t:"Aide-toi, le Ciel t'aidera.",o:"Fables, « Le Chartier embourbé », 1678",x:"Un charretier implore le ciel au lieu de dégager lui-même sa charrette.",th:"sagesse",mm:["Ciel","temps","sort","roi"]},
+{id:"n124",a:"lafontaine",t:"La méfiance est mère de la sûreté.",o:"Fables, « Le Chat et un vieux Rat », 1668",x:"Un vieux rat ne se laisse pas prendre au déguisement du chat.",th:"sagesse",mm:["méfiance","prudence","patience","sagesse"]},
+{id:"n125",a:"lafontaine",t:"Qu'un ami véritable est une douce chose !",o:"Fables, « Les Deux Amis », 1678",x:"Deux amis si proches que l'un se lève la nuit pour voir si l'autre a besoin de lui.",th:"amour",mm:["douce","rare","belle","grande"]},
+{id:"n126",a:"lafontaine",t:"Amour, amour, quand tu nous tiens, / On peut bien dire : Adieu prudence.",o:"Fables, « Le Lion amoureux », 1668",x:"Un lion se fait couper griffes et dents par amour… et se retrouve sans défense.",th:"amour",long:1,mm:["prudence","sagesse","jeunesse","raison"]},
+{id:"n127",a:"lafontaine",t:"Rien ne pèse tant qu'un secret.",o:"Fables, « Les Femmes et le Secret », 1678",x:"Un secret confié fait le tour du village en une matinée.",th:"sagesse",mm:["secret","regret","silence","mensonge"]},
+{id:"n128",a:"lafontaine",t:"Garde-toi, tant que tu vivras, / De juger des gens sur la mine.",o:"Fables, « Le Cochet, le Chat et le Souriceau », 1668",x:"Un jeune souriceau trouve le chat charmant et le coq effrayant : il se trompe sur toute la ligne.",th:"sagesse",mm:["mine","rue","table","porte"]},
+{id:"n129",a:"lafontaine",t:"Petit poisson deviendra grand",o:"Fables, « Le Petit Poisson et le Pêcheur », 1668",x:"Le petit poisson supplie qu'on le relâche… mais le pêcheur préfère ce qu'il tient.",th:"nature",mm:["poisson","oiseau","ruisseau","chêne"]},
+{id:"n130",a:"lafontaine",t:"Un tiens vaut, ce dit-on, mieux que deux tu l'auras.",o:"Fables, « Le Petit Poisson et le Pêcheur », 1668",x:"La morale du pêcheur : mieux vaut un bien sûr que deux promesses.",th:"sagesse",mm:["tiens","bien","sou","pain"]},
+{id:"n131",a:"lafontaine",t:"En toute chose il faut considérer la fin.",o:"Fables, « Le Renard et le Bouc », 1668",x:"Le bouc saute dans le puits sans penser à la manière d'en sortir.",th:"sagesse",mm:["fin","temps","chemin","prix"]},
+{id:"n132",a:"lafontaine",t:"Plutôt souffrir que mourir, / C'est la devise des hommes.",o:"Fables, « La Mort et le Malheureux », 1668",x:"Un malheureux appelle la Mort… et la renvoie bien vite quand elle se présente.",th:"sagesse",mm:["devise","faiblesse","sagesse","chanson"]},
+{id:"n133",a:"labruyere",t:"Tout est dit, et l'on vient trop tard depuis plus de sept mille ans qu'il y a des hommes et qui pensent.",o:"Les Caractères, 1688",x:"La première phrase du livre : La Bruyère feint de croire qu'il n'y a plus rien à inventer.",th:"sagesse",long:1,mm:["tard","tôt","loin","seul"]},
+{id:"n134",a:"labruyere",t:"Il faut rire avant que d'être heureux, de peur de mourir sans avoir ri.",o:"Les Caractères, 1688",x:"Un conseil de bon sens : n'attendons pas le bonheur parfait pour nous réjouir.",th:"sagesse",mm:["heureux","vieux","riche","sage"]},
+{id:"n135",a:"larochefoucauld",t:"Nos vertus ne sont, le plus souvent, que des vices déguisés.",o:"Maximes, 1665",x:"L'épigraphe des Maximes, qui donne le ton : l'amour-propre se cache partout.",th:"sagesse",mm:["déguisés","cachés","oubliés","polis"]},
+{id:"n136",a:"larochefoucauld",t:"Le soleil ni la mort ne se peuvent regarder fixement.",o:"Maximes, 1665",x:"Une maxime brève et saisissante sur ce que l'homme ne peut affronter en face.",th:"sagesse",mm:["fixement","longtemps","sereinement","vraiment"]},
+{id:"n137",a:"larochefoucauld",t:"L'absence diminue les médiocres passions, et augmente les grandes, comme le vent éteint les bougies et allume le feu.",o:"Maximes, 1665",x:"Une image parfaite : l'éloignement trie les amours faibles et les amours véritables.",th:"amour",long:1,mm:["bougies","étoiles","lampes","braises"]},
+{id:"n138",a:"larochefoucauld",t:"On n'est jamais si heureux ni si malheureux qu'on s'imagine.",o:"Maximes, 1665",x:"Une maxime de mesure, que Maupassant semble reprendre deux siècles plus tard.",th:"sagesse",mm:["imagine","souvient","raconte","persuade"]},
+{id:"n139",a:"larochefoucauld",t:"L'hypocrisie est un hommage que le vice rend à la vertu.",o:"Maximes, 1665",x:"Même le menteur reconnaît, en faisant semblant, la valeur de ce qu'il imite.",th:"sagesse",mm:["hommage","service","regard","salut"]},
+{id:"n140",a:"larochefoucauld",t:"Nous promettons selon nos espérances, et nous tenons selon nos craintes.",o:"Maximes, 1665",x:"Une maxime qui sonne juste pour toutes les bonnes résolutions.",th:"sagesse",mm:["craintes","moyens","envies","forces"]},
+{id:"n141",a:"larochefoucauld",t:"Il est plus honteux de se défier de ses amis que d'en être trompé.",o:"Maximes, 1665",x:"Mieux vaut risquer d'être déçu que de soupçonner ceux qu'on aime.",th:"amour",mm:["honteux","triste","facile","sage"]},
+{id:"n142",a:"pascal",t:"Le silence éternel de ces espaces infinis m'effraie.",o:"Pensées, 1670",x:"Face au ciel étoilé, Pascal ressent le vertige de l'homme perdu dans l'univers.",th:"sagesse",mm:["effraie","console","appelle","fascine"]},
+{id:"n143",a:"pascal",t:"Tout le malheur des hommes vient d'une seule chose, qui est de ne savoir pas demeurer en repos dans une chambre.",o:"Pensées, 1670",x:"Pour Pascal, l'homme fuit dans le « divertissement » pour ne pas penser à sa condition.",th:"sagesse",long:1,mm:["chambre","maison","église","prison"]},
+{id:"n144",a:"pascal",t:"Le nez de Cléopâtre : s'il eût été plus court, toute la face de la terre aurait changé.",o:"Pensées, 1670",x:"De petites causes, de grands effets : l'histoire tient parfois à peu de chose.",th:"sagesse",long:1,mm:["court","long","droit","fin"]},
+{id:"n145",a:"pascal",t:"Je n'ai fait celle-ci plus longue que parce que je n'ai pas eu le loisir de la faire plus courte.",o:"Les Provinciales, 1657",x:"Pascal s'excuse de la longueur de sa lettre : faire court demande plus de travail.",th:"sagesse",long:1,mm:["loisir","courage","talent","papier"]},
+{id:"n146",a:"pascal",t:"L'homme n'est ni ange ni bête, et le malheur veut que qui veut faire l'ange fait la bête.",o:"Pensées, 1670",x:"À trop vouloir être parfait, on finit par se conduire de travers.",th:"sagesse",long:1,mm:["bête","sot","fou","mal"]},
+{id:"n147",a:"pascal",t:"Vérité au-deçà des Pyrénées, erreur au-delà.",o:"Pensées, 1670",x:"Les lois et les coutumes changent d'un pays à l'autre : ce qui est juste ici ne l'est pas ailleurs.",th:"voyage",mm:["Pyrénées","Alpes","montagnes","rivières"]},
+{id:"n148",a:"pascal",t:"Il est bien plus beau de savoir quelque chose de tout que de savoir tout d'une chose.",o:"Pensées, 1670",x:"Un éloge de la curiosité universelle, signé par un esprit qui touchait à tout.",th:"sagesse",long:1,mm:["beau","utile","doux","sage"]},
+{id:"n149",a:"montaigne",t:"Que sais-je ?",o:"Essais",x:"La devise de Montaigne, qu'il avait fait graver sur une médaille avec une balance.",th:"sagesse",mm:["sais","vois","suis","dis"]},
+{id:"n150",a:"montaigne",t:"Que philosopher, c'est apprendre à mourir.",o:"Essais, titre d'un chapitre",x:"Pour Montaigne, penser à la mort permet de vivre plus librement.",th:"sagesse",mm:["mourir","vivre","rêver","aimer"]},
+{id:"n151",a:"montaigne",t:"Plutôt la tête bien faite que bien pleine.",o:"Essais, « De l'institution des enfants »",x:"Pour éduquer un enfant, mieux vaut lui apprendre à juger qu'à tout retenir.",th:"sagesse",mm:["faite","droite","claire","libre"]},
+{id:"n152",a:"montaigne",t:"Je ne peins pas l'être. Je peins le passage.",o:"Essais, « Du repentir »",x:"Montaigne se décrit tel qu'il change, d'un jour à l'autre.",th:"temps",mm:["passage","voyage","visage","paysage"]},
+{id:"n153",a:"montaigne",t:"Le monde n'est qu'une branloire pérenne.",o:"Essais, « Du repentir »",x:"« Branloire » : une balançoire. Pour Montaigne, tout bouge sans cesse, la terre comme les hommes.",th:"temps",mm:["branloire","comédie","rivière","tempête"]},
+{id:"n154",a:"voltaire",t:"Tout est pour le mieux dans le meilleur des mondes possibles.",o:"Candide, 1759",x:"La phrase favorite du philosophe Pangloss, que les catastrophes du conte ridiculisent.",th:"sagesse",mm:["mieux","pire","bien","mal"]},
+{id:"n155",a:"voltaire",t:"Si Dieu n'existait pas, il faudrait l'inventer.",o:"Épître à l'auteur du livre des Trois imposteurs, 1769",x:"Un vers souvent cité, sur le besoin qu'ont les sociétés d'une morale commune.",th:"sagesse",mm:["inventer","chercher","espérer","attendre"]},
+{id:"n156",a:"voltaire",t:"Le travail éloigne de nous trois grands maux : l'ennui, le vice et le besoin.",o:"Candide, 1759",x:"La leçon d'un vieux Turc, qui inspire à Candide la conclusion du conte.",th:"sagesse",long:1,mm:["ennui","froid","doute","bruit"]},
+{id:"n157",a:"voltaire",t:"C'est à ce prix que vous mangez du sucre en Europe.",o:"Candide, 1759",x:"Un esclave mutilé, au Surinam, dénonce le prix humain du commerce colonial.",th:"sagesse",mm:["sucre","pain","café","sel"]},
+{id:"n158",a:"voltaire",t:"Le secret d'ennuyer est celui de tout dire.",o:"Discours en vers sur l'homme, 1738",x:"Un conseil aux écrivains : savoir s'arrêter à temps.",th:"sagesse",mm:["ennuyer","plaire","séduire","réussir"]},
+{id:"n159",a:"rousseau",t:"Je forme une entreprise qui n'eut jamais d'exemple et dont l'exécution n'aura point d'imitateur.",o:"Les Confessions, 1782",x:"La première phrase des Confessions : Rousseau veut se montrer tel qu'il est, sans rien cacher.",th:"sagesse",long:1,mm:["imitateur","lecteur","témoin","rival"]},
+{id:"n160",a:"rousseau",t:"Le premier qui, ayant enclos un terrain, s'avisa de dire : Ceci est à moi",o:"Discours sur l'origine de l'inégalité, 1755",x:"Pour Rousseau, l'inégalité entre les hommes commence avec la propriété.",th:"sagesse",long:1,mm:["terrain","jardin","champ","pays"]},
+{id:"n161",a:"diderot",t:"Comment s'étaient-ils rencontrés ? Par hasard, comme tout le monde.",o:"Jacques le fataliste, 1796",x:"Le début du roman : le narrateur s'amuse à refuser au lecteur les détails qu'il attend.",th:"sagesse",mm:["hasard","bonheur","malheur","miracle"]},
+{id:"n162",a:"montesquieu",t:"Comment peut-on être Persan ?",o:"Lettres persanes, 1721",x:"Les Parisiens s'étonnent de voir un Persan, sans voir combien leurs propres coutumes sont étranges.",th:"voyage",mm:["Persan","Parisien","Chinois","heureux"]},
+{id:"n163",a:"montesquieu",t:"Il faut pleurer les hommes à leur naissance, et non pas à leur mort.",o:"Lettres persanes, 1721",x:"Une réflexion grave, glissée dans un roman par lettres plein d'esprit.",th:"sagesse",mm:["naissance","jeunesse","vieillesse","enfance"]},
+{id:"n164",a:"montesquieu",t:"Pour qu'on ne puisse abuser du pouvoir, il faut que, par la disposition des choses, le pouvoir arrête le pouvoir.",o:"De l'esprit des lois, 1748",x:"L'idée fondatrice de la séparation des pouvoirs, au cœur de nos démocraties.",th:"sagesse",long:1,mm:["arrête","partage","respecte","craigne"]},
+{id:"n165",a:"beaumarchais",t:"Vous vous êtes donné la peine de naître, et rien de plus.",o:"Le Mariage de Figaro, 1784",x:"Le grand monologue de Figaro contre le comte : un vent de révolution souffle sur la scène.",th:"sagesse",mm:["naître","venir","vivre","plaire"]},
+{id:"n166",a:"beaumarchais",t:"Sans la liberté de blâmer, il n'est point d'éloge flatteur.",o:"Le Mariage de Figaro, 1784",x:"Une phrase devenue la devise du journal Le Figaro.",th:"sagesse",mm:["blâmer","parler","penser","écrire"]},
+{id:"n167",a:"beaumarchais",t:"Tout finit par des chansons.",o:"Le Mariage de Figaro, 1784",x:"Le dernier vers de la pièce, chanté par Brid'oison.",th:"sagesse",mm:["chansons","baisers","larmes","mariages"]},
+{id:"n168",a:"beaumarchais",t:"Aujourd'hui, ce qui ne vaut pas la peine d'être dit, on le chante.",o:"Le Barbier de Séville, 1775",x:"Figaro se moque des livrets d'opéra de son temps.",th:"sagesse",mm:["chante","danse","crie","écrit"]},
+{id:"n169",a:"chamfort",t:"En vivant et en voyant les hommes, il faut que le cœur se brise ou se bronze.",o:"Maximes et pensées, 1795",x:"Le moraliste ne voit que deux issues face à la méchanceté du monde.",th:"sagesse",mm:["bronze","ferme","durcisse","taise"]},
+{id:"n170",a:"vauvenargues",t:"Les grandes pensées viennent du cœur.",o:"Réflexions et maximes, 1746",x:"Pour Vauvenargues, la générosité inspire l'esprit plus sûrement que la raison froide.",th:"amour",mm:["cœur","ciel","soir","rêve"]},
+{id:"n171",a:"vauvenargues",t:"La clarté est la bonne foi des philosophes.",o:"Réflexions et maximes, 1746",x:"Un penseur honnête se fait comprendre.",th:"sagesse",mm:["clarté","bonté","beauté","fierté"]},
+{id:"n172",a:"joubert",t:"Enseigner, c'est apprendre deux fois.",o:"Pensées",x:"Une phrase chère à tous les professeurs : expliquer, c'est comprendre mieux.",th:"sagesse",mm:["deux","mille","encore","toujours"]},
+{id:"n173",a:"rivarol",t:"Ce qui n'est pas clair n'est pas français.",o:"Discours sur l'universalité de la langue française, 1784",x:"Rivarol vante la clarté de la langue française, qui lui vaut un prix de l'Académie de Berlin.",th:"sagesse",mm:["clair","beau","juste","vrai"]},
+{id:"n174",a:"chateaubriand",t:"Levez-vous vite, orages désirés",o:"René, 1802",x:"Le jeune René, mélancolique, appelle la tempête qui l'emportera loin de son ennui.",th:"automne",mm:["orages","nuages","rivages","voyages"]},
+{id:"n175",a:"chateaubriand",t:"Le Vice appuyé sur le bras du Crime",o:"Mémoires d'outre-tombe",x:"Chateaubriand voit entrer Talleyrand au bras de Fouché, deux hommes qu'il méprise.",th:"sagesse",mm:["Crime","Mensonge","Destin","Diable"]},
+{id:"n176",a:"stael",t:"La gloire est le deuil éclatant du bonheur.",o:"Corinne ou l'Italie, 1807",x:"L'héroïne, poétesse célébrée, découvre que la renommée ne console pas d'un amour perdu.",th:"amour",mm:["deuil","miroir","prix","rêve"]},
+{id:"n177",a:"stendhal",t:"Un roman est un miroir qui se promène sur une grande route.",o:"Le Rouge et le Noir, 1830",x:"Stendhal défend le réalisme : le roman reflète ce qu'il croise, le beau comme la boue.",th:"voyage",mm:["miroir","voyageur","chemin","regard"]},
+{id:"n178",a:"stendhal",t:"La beauté n'est que la promesse du bonheur.",o:"De l'amour, 1822",x:"Un essai sur l'amour, où Stendhal décrit aussi la célèbre « cristallisation ».",th:"amour",mm:["promesse","ombre","image","fleur"]},
+{id:"n179",a:"stendhal",t:"La politique au milieu des intérêts d'imagination, c'est un coup de pistolet au milieu d'un concert.",o:"Le Rouge et le Noir, 1830",x:"Stendhal s'excuse, avec humour, d'aborder la politique dans un roman.",th:"sagesse",long:1,mm:["concert","bal","théâtre","salon"]},
+{id:"n180",a:"balzac",t:"À nous deux maintenant !",o:"Le Père Goriot, 1835",x:"Depuis le cimetière du Père-Lachaise, le jeune Rastignac lance un défi à Paris.",th:"sagesse",mm:["maintenant","Paris","demain","jamais"]},
+{id:"n181",a:"balzac",t:"Le hasard est le plus grand romancier du monde.",o:"La Comédie humaine, Avant-propos, 1842",x:"Balzac explique qu'il suffit d'observer la vie pour trouver des intrigues.",th:"sagesse",mm:["hasard","temps","cœur","peuple"]},
+{id:"n182",a:"balzac",t:"Mais Paris est un véritable océan. Jetez-y la sonde, vous n'en connaîtrez jamais la profondeur.",o:"Le Père Goriot, 1835",x:"Paris, pour Balzac, est un monde inépuisable de destins à raconter.",th:"voyage",long:1,mm:["océan","désert","labyrinthe","abîme"]},
+{id:"n183",a:"dumas",t:"Tous pour un, un pour tous.",o:"Les Trois Mousquetaires, 1844",x:"La devise d'Athos, Porthos, Aramis… et d'Artagnan.",th:"amour",mm:["Tous","Rien","Chacun","Un"]},
+{id:"n184",a:"dumas",t:"Toute la sagesse humaine sera dans ces deux mots : Attendre et espérer !",o:"Le Comte de Monte-Cristo, 1844",x:"Les derniers mots du roman, écrits par Edmond Dantès après sa longue vengeance.",th:"sagesse",long:1,mm:["espérer","pardonner","oublier","aimer"]},
+{id:"n185",a:"flaubert",t:"La parole humaine est comme un chaudron fêlé où nous battons des mélodies à faire danser les ours, quand on voudrait attendrir les étoiles.",o:"Madame Bovary, 1857",x:"Flaubert dit l'impuissance des mots à exprimer ce que l'on ressent vraiment.",th:"sagesse",long:1,mm:["étoiles","nuages","anges","enfants"]},
+{id:"n186",a:"flaubert",t:"Lisez pour vivre.",o:"Correspondance, 1857",x:"Un conseil à une lectrice : ni pour s'amuser ni pour s'instruire, mais pour vivre.",th:"sagesse",mm:["vivre","rêver","rire","grandir"]},
+{id:"n187",a:"flaubert",t:"Les honneurs déshonorent ; le titre dégrade ; la fonction abrutit.",o:"Correspondance",x:"Flaubert se méfiait des décorations et des places officielles.",th:"sagesse",mm:["abrutit","enrichit","endort","vieillit"]},
+{id:"n188",a:"daudet",t:"Qu'elle était jolie, la petite chèvre de M. Seguin !",o:"Lettres de mon moulin, 1869",x:"Blanquette rêve de liberté dans la montagne, malgré le loup.",th:"nature",mm:["chèvre","brebis","vache","biche"]},
+{id:"n189",a:"daudet",t:"Et puis, le matin, le loup la mangea.",o:"Lettres de mon moulin, 1869",x:"La fin de « La Chèvre de M. Seguin » : Blanquette s'est battue toute la nuit.",th:"nature",mm:["loup","renard","ours","lion"]},
+{id:"n191",a:"ronsard",t:"Mignonne, allons voir si la rose / Qui ce matin avait déclose / Sa robe de pourpre au Soleil",o:"Odes, « À Cassandre », 1553",x:"Le poète invite une jeune fille à profiter de sa jeunesse, aussi brève que la vie d'une rose.",th:"nature",long:1,mm:["rose","fleur","pêche","lune"]},
+{id:"n192",a:"ronsard",t:"Cueillez dès aujourd'hui les roses de la vie.",o:"Sonnets pour Hélène, 1578",x:"Le dernier vers du sonnet « Quand vous serez bien vieille » : vivez sans attendre.",th:"temps",mm:["roses","fruits","plaisirs","fleurs"]},
+{id:"n193",a:"ronsard",t:"Quand vous serez bien vieille, au soir, à la chandelle",o:"Sonnets pour Hélène, 1578",x:"Ronsard prédit à Hélène qu'elle regrettera un jour d'avoir dédaigné son amour.",th:"temps",mm:["chandelle","fenêtre","veillée","lumière"]},
+{id:"n194",a:"dubellay",t:"Heureux qui, comme Ulysse, a fait un beau voyage",o:"Les Regrets, 1558",x:"À Rome, le poète rêve de revenir dans son village d'Anjou.",th:"voyage",mm:["Ulysse","Jason","Homère","Énée"]},
+{id:"n195",a:"dubellay",t:"France, mère des arts, des armes et des lois",o:"Les Regrets, 1558",x:"Exilé à Rome, le poète appelle la France comme un enfant appelle sa mère.",th:"voyage",mm:["lois","rois","bois","voix"]},
+{id:"n196",a:"dubellay",t:"Plus mon petit Liré que le mont Palatin, / Et plus que l'air marin la douceur angevine.",o:"Les Regrets, 1558",x:"Le poète préfère son petit village d'Anjou à toutes les splendeurs de Rome.",th:"voyage",long:1,mm:["angevine","romaine","marine","divine"]},
+{id:"n197",a:"villon",t:"Mais où sont les neiges d'antan ?",o:"Le Testament, « Ballade des dames du temps jadis », 1461",x:"Le refrain de la ballade : les belles d'autrefois ont fondu comme la neige de l'an passé.",th:"hiver",mm:["neiges","roses","dames","fêtes"]},
+{id:"n198",a:"villon",t:"Frères humains, qui après nous vivez, / N'ayez les cœurs contre nous endurcis",o:"Ballade des pendus",x:"Des condamnés implorent la pitié des passants : un poème bouleversant d'humanité.",th:"sagesse",long:1,mm:["endurcis","fermés","glacés","aigris"]},
+{id:"n199",a:"labe",t:"Je vis, je meurs : je me brûle et me noie.",o:"Sonnets, 1555",x:"Le premier vers d'un sonnet qui dit les contradictions de la passion amoureuse.",th:"amour",mm:["noie","perds","tais","plains"]},
+{id:"n200",a:"desbordes",t:"J'ai voulu ce matin te rapporter des roses",o:"Poésies inédites, « Les Roses de Saadi », 1860",x:"Les roses s'envolent dans le vent ; il ne reste que leur parfum sur la robe.",th:"nature",mm:["roses","lilas","fleurs","fruits"]},
+{id:"n201",a:"chenier",t:"Sur des pensers nouveaux faisons des vers antiques.",o:"« L'Invention »",x:"Chénier veut unir la forme des Anciens aux idées de son temps.",th:"sagesse",mm:["antiques","nouveaux","rustiques","magiques"]},
+{id:"n202",a:"malherbe",t:"Et rose elle a vécu ce que vivent les roses, / L'espace d'un matin.",o:"Consolation à M. du Périer, 1599",x:"Malherbe console un ami dont la fille est morte très jeune.",th:"temps",long:1,mm:["matin","printemps","été","instant"]},
+{id:"n203",a:"florian",t:"Plaisir d'amour ne dure qu'un moment, / Chagrin d'amour dure toute la vie.",o:"Célestine, 1784",x:"Une romance glissée dans une nouvelle, devenue une chanson célèbre mise en musique par Martini.",th:"amour",long:1,mm:["moment","matin","printemps","été"]},
+{id:"n204",a:"florian",t:"Pour vivre heureux, vivons cachés.",o:"Fables, « Le Grillon », 1792",x:"Le grillon, modeste, voit le beau papillon attrapé par des enfants.",th:"sagesse",mm:["cachés","tranquilles","ensemble","simples"]},
+{id:"n205",a:"destouches",t:"La critique est aisée, et l'art est difficile.",o:"Le Glorieux, 1732",x:"Un vers devenu proverbe, qui répond à tous ceux qui jugent sans faire.",th:"sagesse",mm:["difficile","fragile","utile","subtil"]},
+{id:"n206",a:"boileau",t:"Le vrai peut quelquefois n'être pas vraisemblable.",o:"L'Art poétique, 1674",x:"Au théâtre, une histoire vraie peut sembler incroyable : il faut d'abord convaincre.",th:"sagesse",mm:["vrai","beau","bien","juste"]},
+{id:"n207",a:"boileau",t:"Qui ne sait se borner ne sut jamais écrire.",o:"L'Art poétique, 1674",x:"Savoir s'arrêter fait partie du talent.",th:"sagesse",mm:["écrire","aimer","régner","vivre"]},
+{id:"n208",a:"rabelais",t:"Fais ce que voudras.",o:"Gargantua, 1534",x:"L'unique règle de l'abbaye de Thélème, où vivent des gens libres et bien éduqués.",th:"sagesse",mm:["voudras","pourras","devras","sauras"]},
+{id:"n209",a:"rabelais",t:"Mieux est de ris que de larmes écrire, / Pour ce que rire est le propre de l'homme.",o:"Gargantua, « Aux lecteurs », 1534",x:"Rabelais prévient ses lecteurs : son livre est fait pour faire rire.",th:"sagesse",long:1,mm:["homme","sage","peuple","monde"]},
+{id:"n210",a:"rabelais",t:"L'appétit vient en mangeant.",o:"Gargantua, 1534",x:"Une formule restée proverbiale, dans un livre où l'on mange et boit énormément.",th:"sagesse",mm:["mangeant","dormant","marchant","lisant"]},
+{id:"n211",a:"descartes",t:"Le bon sens est la chose du monde la mieux partagée.",o:"Discours de la méthode, 1637",x:"La première phrase du Discours, non sans ironie : chacun pense en avoir assez.",th:"sagesse",mm:["partagée","cachée","oubliée","enviée"]},
+{id:"n212",a:"sevigne",t:"Je m'en vais vous mander la chose la plus étonnante, la plus surprenante, la plus merveilleuse",o:"Lettres, 15 décembre 1670",x:"Le début d'une lettre où elle fait durer le suspense : la Grande Mademoiselle va épouser Lauzun.",th:"sagesse",long:1,mm:["merveilleuse","heureuse","curieuse","précieuse"]},
+{id:"n213",a:"bossuet",t:"Madame se meurt ! Madame est morte !",o:"Oraison funèbre d'Henriette d'Angleterre, 1670",x:"Bossuet rappelle le cri qui a traversé la cour, à la mort soudaine de la jeune princesse.",th:"temps",mm:["Madame","Hélas","Princesse","Seigneur"]},
+{id:"n214",a:"lautreamont",t:"Beau comme la rencontre fortuite sur une table de dissection d'une machine à coudre et d'un parapluie !",o:"Les Chants de Maldoror, 1869",x:"Une image déroutante, que les surréalistes adopteront comme modèle de poésie.",th:"sagesse",long:1,mm:["parapluie","violon","papillon","chapeau"]},
+{id:"n215",a:"sullyprudhomme",t:"Le vase où meurt cette verveine / D'un coup d'éventail fut fêlé",o:"Stances et Poèmes, « Le Vase brisé », 1865",x:"Une petite fêlure invisible finit par faire mourir la fleur : ainsi d'un cœur blessé.",th:"amour",long:1,mm:["verveine","rose","pivoine","violette"]},
+{id:"n216",a:"heredia",t:"Comme un vol de gerfauts hors du charnier natal",o:"Les Trophées, « Les Conquérants », 1893",x:"Les conquistadors partent vers l'inconnu comme des oiseaux de proie.",th:"voyage",mm:["gerfauts","oiseaux","mouettes","corbeaux"]},
+{id:"n217",a:"lecontedelisle",t:"Midi, roi des étés, épandu sur la plaine",o:"Poèmes antiques, « Midi », 1852",x:"La plaine écrasée de chaleur, immobile sous le soleil de midi.",th:"nature",mm:["étés","champs","dieux","cieux"]},
+{id:"n218",a:"laforgue",t:"Ah ! que la vie est quotidienne.",o:"Les Complaintes, 1885",x:"Une plainte ironique contre l'ennui des jours qui se ressemblent.",th:"temps",mm:["quotidienne","lointaine","incertaine","inhumaine"]},
+{id:"n219",a:"orleans",t:"Le temps a laissé son manteau / De vent, de froidure et de pluie",o:"Rondeaux",x:"Le printemps revient : l'hiver retire son manteau. Un rondeau qui se chante depuis six siècles.",th:"nature",long:1,mm:["manteau","chapeau","château","troupeau"]},
+{id:"n220",a:"rutebeuf",t:"Que sont mes amis devenus / Que j'avais de si près tenus",o:"La Complainte Rutebeuf",x:"Pauvre et malade, le poète voit ses amis disparaître « comme le vent emporte les feuilles ».",th:"automne",long:1,mm:["amis","jours","rêves","biens"]},
+{id:"n221",a:"karr",t:"Plus ça change, plus c'est la même chose.",o:"Les Guêpes, 1849",x:"Après la révolution de 1848, Karr constate que rien n'a vraiment changé.",th:"temps",mm:["change","bouge","tourne","dure"]},
+{id:"n222",a:"gide",t:"Familles, je vous hais ! foyers clos ; portes refermées",o:"Les Nourritures terrestres, 1897",x:"Un cri de liberté contre l'enfermement des habitudes, lancé par un jeune écrivain avide de vivre.",th:"sagesse",long:1,mm:["hais","fuis","quitte","plains"]},
+{id:"n223",a:"gide",t:"Que l'importance soit dans ton regard, non dans la chose regardée.",o:"Les Nourritures terrestres, 1897",x:"Gide invite à poser sur le monde un regard neuf et émerveillé.",th:"sagesse",mm:["regard","cœur","esprit","geste"]},
+{id:"n224",a:"gide",t:"Nathanaël, je t'enseignerai la ferveur.",o:"Les Nourritures terrestres, 1897",x:"Gide s'adresse à un jeune lecteur imaginaire, Nathanaël.",th:"sagesse",mm:["ferveur","patience","douceur","sagesse"]},
+{id:"n225",a:"alain",t:"Le pessimisme est d'humeur ; l'optimisme est de volonté.",o:"Propos sur le bonheur, 1928",x:"Pour Alain, la bonne humeur se décide : le bonheur est aussi un devoir envers les autres.",th:"sagesse",mm:["volonté","bonté","gaieté","clarté"]},
+{id:"n226",a:"peguy",t:"Mère, voici vos fils qui se sont tant battus.",o:"Ève, 1913",x:"Péguy prie pour les soldats : un an plus tard, il tombe lui-même au front.",th:"sagesse",mm:["battus","perdus","aimés","donnés"]},
+{id:"n227",a:"hugo",t:"Le vent qui vient à travers la montagne / Me rendra fou.",o:"Les Rayons et les Ombres, « Guitare », 1840",x:"Le refrain d'une chanson espagnole, mélancolique et légère.",th:"nature",long:1,mm:["fou","las","vieux","doux"]},
+{id:"n228",a:"baudelaire",t:"Mais les vrais voyageurs sont ceux-là seuls qui partent / Pour partir",o:"Les Fleurs du mal, « Le Voyage »",x:"Dans le dernier poème du recueil, Baudelaire célèbre le départ pour lui-même, sans but.",th:"voyage",long:1,mm:["partir","rêver","revenir","fuir"]},
+{id:"n229",a:"baudelaire",t:"Bientôt nous plongerons dans les froides ténèbres ; / Adieu, vive clarté de nos étés trop courts !",o:"Les Fleurs du mal, « Chant d'automne »",x:"Le début du poème : le bruit du bois qu'on livre pour l'hiver annonce la fin des beaux jours.",th:"hiver",long:1,mm:["ténèbres","rivières","prières","lumières"]},
+{id:"n230",a:"apollinaire",t:"L'amour s'en va comme cette eau courante",o:"Alcools, « Le Pont Mirabeau », 1913",x:"Le poète voit dans la Seine l'image de l'amour qui passe.",th:"amour",mm:["courante","dormante","brûlante","tremblante"]},
+{id:"n231",a:"vigny",t:"Dieu ! que le son du Cor est triste au fond des bois !",o:"Poèmes antiques et modernes, « Le Cor », 1826",x:"Le dernier vers du poème : le cor de Roland résonne encore comme une plainte.",th:"automne",mm:["triste","doux","beau","long"]},
+{id:"n232",a:"lamartine",t:"J'ai trop vu, trop senti, trop aimé dans ma vie ; / Je viens chercher vivant le calme du Léthé.",o:"Méditations poétiques, « Le Vallon », 1820",x:"Fatigué, le poète cherche la paix dans un vallon tranquille. Le Léthé est le fleuve de l'oubli.",th:"nature",long:1,mm:["calme","fleuve","sommeil","silence"]},
+{id:"n233",a:"racine",t:"Elle flotte, elle hésite ; en un mot, elle est femme.",o:"Athalie, 1691",x:"Le grand prêtre Mathan décrit la reine Athalie, troublée par un songe.",th:"sagesse",mm:["hésite","rêve","doute","tremble"]},
+{id:"n234",a:"racine",t:"Captive, toujours triste, importune à moi-même",o:"Andromaque, 1667",x:"Andromaque, veuve d'Hector et prisonnière de Pyrrhus, se décrit en un vers.",th:"automne",mm:["triste","seule","lasse","pâle"]},
+{id:"n235",a:"moliere",t:"Le ciel défend, de vrai, certains contentements ; / Mais on trouve avec lui des accommodements.",o:"Le Tartuffe, 1669",x:"Tartuffe explique, en hypocrite parfait, qu'on peut toujours s'arranger avec la morale.",th:"sagesse",long:1,mm:["accommodements","arrangements","consentements","compliments"]},
+{id:"n236",a:"moliere",t:"Je veux qu'on soit sincère, et qu'en homme d'honneur / On ne lâche aucun mot qui ne parte du cœur.",o:"Le Misanthrope, 1666",x:"Alceste exige une franchise totale, au risque de se fâcher avec tout le monde.",th:"sagesse",long:1,mm:["sincère","fidèle","honnête","discret"]},
+{id:"n238",a:"voltaire",t:"Le superflu, chose très nécessaire.",o:"Le Mondain, 1736",x:"Un poème léger où Voltaire fait l'éloge du luxe et des plaisirs de son temps.",th:"sagesse",mm:["nécessaire","ordinaire","salutaire","éphémère"]},
+{id:"n239",a:"chamfort",t:"Il faut être juste avant d'être généreux, comme on a des chemises avant d'avoir des dentelles.",o:"Maximes et pensées, 1795",x:"Une maxime pleine de bon sens, et d'une image inattendue.",th:"sagesse",long:1,mm:["dentelles","rubans","bijoux","chapeaux"]},
+{id:"n240",a:"renard",t:"Il y a des moments où tout réussit : il ne faut pas s'effrayer ; ça passe.",o:"Journal",x:"Une pointe d'humour noir, typique du journal de Jules Renard.",th:"sagesse",mm:["passe","dure","change","revient"]},
+{id:"n244",a:"alainfournier",t:"Il arriva chez nous un dimanche de novembre 189…",o:"Le Grand Meaulnes, 1913",x:"La première phrase du roman : l'arrivée de Meaulnes va bouleverser la vie du narrateur.",th:"automne",mm:["novembre","décembre","printemps","septembre"]},
+{id:"n245",a:"laclos",t:"On s'ennuie de tout, mon ange, c'est une loi de la nature ; ce n'est pas ma faute.",o:"Les Liaisons dangereuses, 1782",x:"La lettre de rupture cruelle que la marquise de Merteuil fait recopier à Valmont.",th:"amour",long:1,mm:["faute","chance","volonté","affaire"]}
+];
+const TITLES=[
+{t:"Candide",a:"voltaire",k:"Un conte philosophique de Voltaire (1759)"},
+{t:"Le Cid",a:"corneille",k:"Une tragi-comédie de Corneille (1637)"},
+{t:"Germinal",a:"zola",k:"Un roman de Zola sur les mineurs du Nord (1885)"},
+{t:"Bel-Ami",a:"maupassant",k:"Un roman de Maupassant (1885)"},
+{t:"Madame Bovary",a:"flaubert",k:"Le premier roman de Flaubert (1857)"},
+{t:"Les Misérables",a:"hugo",k:"Un roman de Victor Hugo (1862)"},
+{t:"Alcools",a:"apollinaire",k:"Un recueil de poèmes d'Apollinaire (1913)"},
+{t:"Les Fleurs du mal",a:"baudelaire",k:"Le recueil de Baudelaire (1857)"},
+{t:"L'Avare",a:"moliere",k:"Une comédie de Molière (1668)"},
+{t:"La Mare au diable",a:"sand",k:"Un roman champêtre de George Sand (1846)"},
+{t:"Gargantua",a:"rabelais",k:"Le géant de Rabelais (1534)"},
+{t:"Les Confessions",a:"rousseau",k:"L'autobiographie de Rousseau (publiée en 1782)"},
+{t:"Phèdre",a:"racine",k:"Une tragédie de Racine (1677)"},
+{t:"Andromaque",a:"racine",k:"Une tragédie de Racine (1667)"},
+{t:"Britannicus",a:"racine",k:"Une tragédie de Racine (1669)"},
+{t:"Tartuffe",a:"moliere",k:"Une comédie de Molière sur un faux dévot (1669)"},
+{t:"Le Misanthrope",a:"moliere",k:"Une comédie de Molière (1666)"},
+{t:"Dom Juan",a:"moliere",k:"Une comédie de Molière sur un grand séducteur (1665)"},
+{t:"Le Malade imaginaire",a:"moliere",k:"La dernière comédie de Molière (1673)"},
+{t:"Horace",a:"corneille",k:"Une tragédie de Corneille (1640)"},
+{t:"Cinna",a:"corneille",k:"Une tragédie de Corneille (1641)"},
+{t:"Zadig",a:"voltaire",k:"Un conte oriental de Voltaire (1747)"},
+{t:"Micromégas",a:"voltaire",k:"Un conte de Voltaire sur un géant venu des étoiles (1752)"},
+{t:"Notre-Dame de Paris",a:"hugo",k:"Un roman de Victor Hugo (1831)"},
+{t:"Hernani",a:"hugo",k:"Un drame de Victor Hugo (1830)"},
+{t:"Ruy Blas",a:"hugo",k:"Un drame de Victor Hugo (1838)"},
+{t:"Les Contemplations",a:"hugo",k:"Un recueil de poèmes de Victor Hugo (1856)"},
+{t:"Les Châtiments",a:"hugo",k:"Un recueil écrit en exil par Victor Hugo (1853)"},
+{t:"Salammbô",a:"flaubert",k:"Un roman de Flaubert situé à Carthage (1862)"},
+{t:"Une vie",a:"maupassant",k:"Le premier roman de Maupassant (1883)"},
+{t:"Boule de suif",a:"maupassant",k:"Une nouvelle de Maupassant (1880)"},
+{t:"Pierre et Jean",a:"maupassant",k:"Un roman de Maupassant (1888)"},
+{t:"Nana",a:"zola",k:"Un roman de Zola (1880)"},
+{t:"L'Assommoir",a:"zola",k:"Un roman de Zola (1877)"},
+{t:"Thérèse Raquin",a:"zola",k:"Un roman de Zola (1867)"},
+{t:"Le Spleen de Paris",a:"baudelaire",k:"Les poèmes en prose de Baudelaire (1869)"},
+{t:"Une saison en enfer",a:"rimbaud",k:"Le seul livre publié par Rimbaud lui-même (1873)"},
+{t:"Le Bateau ivre",a:"rimbaud",k:"Un poème de Rimbaud (1871)"},
+{t:"Lorenzaccio",a:"musset",k:"Un drame de Musset (1834)"},
+{t:"Le Rouge et le Noir",a:"stendhal",k:"Un roman de Stendhal (1830)"},
+{t:"La Chartreuse de Parme",a:"stendhal",k:"Un roman de Stendhal (1839)"},
+{t:"Le Père Goriot",a:"balzac",k:"Un roman de Balzac (1835)"},
+{t:"Eugénie Grandet",a:"balzac",k:"Un roman de Balzac (1833)"},
+{t:"Les Trois Mousquetaires",a:"dumas",k:"Un roman de cape et d'épée de Dumas (1844)"},
+{t:"Cyrano de Bergerac",a:"rostand",k:"Une comédie héroïque d'Edmond Rostand (1897)"},
+{t:"Calligrammes",a:"apollinaire",k:"Des poèmes-dessins d'Apollinaire (1918)"},
+{t:"Pantagruel",a:"rabelais",k:"Le premier géant de Rabelais (1532)"},
+{t:"Lettres persanes",a:"montesquieu",k:"Un roman par lettres de Montesquieu (1721)"},
+{t:"Les Caractères",a:"labruyere",k:"Le livre unique de La Bruyère (1688)"},
+{t:"Pensées",a:"pascal",k:"Les notes de Pascal, publiées après sa mort (1670)"},
+{t:"Essais",a:"montaigne",k:"Le grand livre de Montaigne (1580)"},
+{t:"Le Mariage de Figaro",a:"beaumarchais",k:"Une comédie de Beaumarchais (1784)"},
+{t:"Les Liaisons dangereuses",a:"laclos",k:"Le roman par lettres de Laclos (1782)"},
+{t:"Poil de Carotte",a:"renard",k:"Un récit de Jules Renard sur un enfant mal-aimé (1894)"},
+{t:"Le Grand Meaulnes",a:"alainfournier",k:"Le roman unique d'Alain-Fournier (1913)"},
+{t:"Lettres de mon moulin",a:"daudet",k:"Des contes provençaux d'Alphonse Daudet (1869)"},
+{t:"Tartarin de Tarascon",a:"daudet",k:"Un roman comique d'Alphonse Daudet (1872)"},
+{t:"Michel Strogoff",a:"verne",k:"Un roman d'aventures de Jules Verne en Sibérie (1876)"},
+{t:"Atala",a:"chateaubriand",k:"Un récit de Chateaubriand en Amérique (1801)"},
+{t:"Indiana",a:"sand",k:"Le premier roman de George Sand (1832)"},
+{t:"Les Nourritures terrestres",a:"gide",k:"Un livre de Gide (1897)"},
+{t:"Du côté de chez Swann",a:"proust",k:"Le premier volume de la Recherche (1913)"},
+{t:"Romances sans paroles",a:"verlaine",k:"Un recueil de Verlaine (1874)"},
+{t:"Chatterton",a:"vigny",k:"Un drame de Vigny (1835)"},
+{t:"Les Chimères",a:"nerval",k:"Les sonnets de Nerval (1854)"},
+{t:"Sylvie",a:"nerval",k:"Une nouvelle de Nerval (1853)"},
+{t:"Le Cimetière marin",a:"valery",k:"Un poème de Paul Valéry (1920)"},
+{t:"Jacques le fataliste",a:"diderot",k:"Un roman de Diderot (1796)"},
+{t:"Corinne",a:"stael",k:"Un roman de Madame de Staël (1807)"},
+{t:"Les Regrets",a:"dubellay",k:"Le recueil romain de Du Bellay (1558)"},
+{t:"Les Trophées",a:"heredia",k:"Le recueil de sonnets de Heredia (1893)"},
+{t:"Le Capitaine Fracasse",a:"gautier",k:"Un roman de cape et d'épée de Gautier (1863)"}
+];
+const TYPES={
+fragments:{n:"Fragments",d:"Reconstruisez la citation à partir de ses morceaux."},
+manquant:{n:"Le mot manquant",d:"Un mot a disparu : retrouvez-le parmi quatre."},
+chiffre:{n:"La citation chiffrée",d:"Chaque lettre en cache une autre. Décodez la phrase."},
+auteurs:{n:"Qui a écrit ça ?",d:"Reliez trois citations à leurs auteurs."},
+anagramme:{n:"L'anagramme",d:"Remettez dans l'ordre les lettres d'un titre célèbre."},
+grande:{n:"La grande page",d:"Un passage plus long, à savourer tranquillement."}
+};
+const WEEK=["grande","fragments","manquant","chiffre","auteurs","anagramme","grande"];
+const MONTH=[["hiver","l'hiver"],["amour","l'amour"],["temps","le temps qui passe"],["nature","le printemps"],["nature","la nature"],["voyage","le voyage"],["voyage","l'été et le voyage"],["voyage","le voyage"],["temps","le temps qui passe"],["automne","l'automne"],["automne","l'automne"],["hiver","l'hiver"]];
+
+/* ======================= STOCKAGE ======================= */
+const KEY="fragments-v2";
+function loadS(){try{const s=window.AndroidStore?AndroidStore.get():localStorage.getItem(KEY);if(s){const o=JSON.parse(s);if(o&&o.v===2)return o}}catch(e){}return null}
+const S=Object.assign({v:2,solved:{},ana:{},plumes:0,daily:{},messages:[]},loadS()||{});
+function save(){const v=JSON.stringify(S);try{if(window.AndroidStore)AndroidStore.set(v);else localStorage.setItem(KEY,v)}catch(e){}}
+
+/* ======================= OUTILS ======================= */
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function rng(seed){let a=typeof seed==="number"?seed:hash(String(seed));return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function shuffle(arr,r){const a=arr.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function shuffleDiff(arr,r,key){let a,n=0;do{a=shuffle(arr,r);n++}while(n<20&&arr.length>1&&a.map(key).join("|")===arr.map(key).join("|"));return a}
+function dkey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function fmt(t){return esc(t).replace(/ \/ /g,"<br>")}
+function plain(t){return t.replace(/ \/ /g," ")}
+function norm(s){return s.replace(/œ/g,"oe").replace(/Œ/g,"OE").replace(/æ/g,"ae").normalize("NFD").replace(/[̀-ͯ]/g,"").toUpperCase()}
+const $=s=>document.querySelector(s);
+const app=$("#app");
+let toastT;function toast(m){const t=$("#toast");t.textContent=m;t.style.opacity=1;t.style.transform="translateX(-50%)";clearTimeout(toastT);toastT=setTimeout(()=>{t.style.opacity=0;t.style.transform="translateX(-50%) translateY(30px)"},2400)}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function shake(el){if(!el)return;el.classList.remove("shake");void el.offsetWidth;el.classList.add("shake");buzz([30,40,30])}
+const qById=id=>QUOTES.find(q=>q.id===id);
+function msgQuote(m){return{id:m.id,t:m.text,msg:1,sig:m.sig||"",a:null,o:"",x:""}}
+function getQ(id){if(id&&id.startsWith("msg-")){const m=S.messages.find(x=>x.id===id);return m?msgQuote(m):null}return qById(id)}
+function cap(s){return s.charAt(0).toUpperCase()+s.slice(1)}
+function letters(t){return(t.match(/\p{L}/gu)||[]).length}
+function initials(n){const p=n.replace(/^(de |La )/,"").split(" ");return(p.length>1?p[0][0]+p[p.length-1][0]:p[0].slice(0,2)).toUpperCase()}
+
+
+/* ======================= NAVIGATION ======================= */
+const stack=[];
+function go(fn){stack.push(fn);fn();window.scrollTo(0,0)}
+function back(){if(stack.length>1){stack.pop();stack[stack.length-1]();window.scrollTo(0,0);return true}return false}
+function home(){stack.length=0;go(renderHome)}
+window.appBack=()=>{if($("#modal").style.display!=="none"){closeModal();return true}return back()};
+function topbar(title,small){return`<div class="top"><button class="back" data-back aria-label="Retour">‹</button><div class="tt">${small?`<small>${esc(small)}</small>`:""}<b>${esc(title)}</b></div></div>`}
+function bindBack(){app.querySelectorAll("[data-back]").forEach(b=>b.onclick=back)}
+function modal(html){const m=$("#modal");m.innerHTML=`<div class="mback"><div class="mbox pop">${html}</div></div>`;m.style.display="block";m.querySelector(".mback").onclick=e=>{if(e.target.classList.contains("mback"))closeModal()};return m}
+function closeModal(){const m=$("#modal");m.style.display="none";m.innerHTML=""}
+
+/* ======================= CHOIX DU JOUR ======================= */
+function monthTheme(){return MONTH[new Date().getMonth()]}
+function pickQuote(filter,r,theme){let pool=QUOTES.filter(filter);const uns=pool.filter(q=>!S.solved[q.id]);if(uns.length)pool=uns;if(theme){const th=pool.filter(q=>q.th===theme);if(th.length)pool=th}return pool[Math.floor(r()*pool.length)]}
+const FILTERS={fragments:q=>!q.long&&letters(q.t)<=55,grande:q=>!!q.long||letters(q.t)>=52,manquant:q=>!!q.mm,chiffre:q=>!q.long&&letters(q.t)<=48};
+function pickFor(type,r,theme){
+if(type==="auteurs"){const out=[],seen=new Set();const short=QUOTES.filter(q=>q.t.length<=75&&!q.long);
+// de préférence des citations déjà trouvées : on révise en s'amusant
+const known=short.filter(q=>S.solved[q.id]);const pool=new Set(known.map(q=>q.a)).size>=3&&r()<.7?known:short;
+for(const q of shuffle(pool,r)){if(!seen.has(q.a)){seen.add(q.a);out.push(q.id)}if(out.length===3)break}return{qids:out}}
+if(type==="anagramme"){let idx=TITLES.map((_,i)=>i);const un=idx.filter(i=>!S.ana[i]);if(un.length)idx=un;return{ti:idx[Math.floor(r()*idx.length)]}}
+return{qid:pickQuote(FILTERS[type],r,theme).id}}
+function dataOk(d){if(!d)return false;if(d.qid)return!!getQ(d.qid);if(d.qids)return d.qids.every(qById);return d.ti!=null&&!!TITLES[d.ti]}
+function daily(){
+const k=dkey();let st=S.daily[k];const msg=S.messages.find(m=>m.date===k);
+if(st&&!st.done&&msg&&st.msgId!==msg.id)st=null;
+if(st&&!st.done&&!dataOk(st.data))st=null;
+if(!st){const type=msg?"fragments":WEEK[new Date().getDay()];const old=S.daily[k];st={type,hints:old?old.hints:3,done:false};
+if(msg){st.msgId=msg.id;st.data={qid:msg.id}}else st.data=pickFor(type,rng("jour"+k),monthTheme()[0]);
+S.daily[k]=st;save()}
+return st}
+function streak(){let n=0;const d=new Date();if(!(S.daily[dkey(d)]||{}).done)d.setDate(d.getDate()-1);while((S.daily[dkey(d)]||{}).done){n++;d.setDate(d.getDate()-1)}return n}
+
+/* ======================= ACCUEIL ======================= */
+function renderHome(){
+const st=daily(),d=new Date(),T=TYPES[st.type];
+const dateStr=cap(d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"}));
+const ids=Object.keys(S.solved).filter(id=>getQ(id)),nb=ids.length,na=unlockedAuthors().length;
+// semaine du lundi au dimanche
+const mon=new Date(d);mon.setDate(d.getDate()-((d.getDay()+6)%7));
+const days=[...Array(7)].map((_,i)=>{const x=new Date(mon);x.setDate(mon.getDate()+i);const k=dkey(x),today=k===dkey(d);const info=S.daily[k];
+const cls=info&&info.done?"ok":today?"now":x<d?"miss":"";return`<div class="day ${cls}"><div class="dot">${info&&info.done?ico("check"):ico(WEEK[x.getDay()])}</div>${"LMMJVSD"[i]}</div>`}).join("");
+const last=ids.slice(-14);
+app.innerHTML=`<header class="hero"><div class="frame"></div><div class="wrap"><div class="q">«</div>
+<div class="date">${dateStr}</div><h1>Frag<span>m</span>ents</h1><div class="sub" id="title">Un casse-tête littéraire par jour</div>
+<div class="pills"><div class="pill">${ico("flame")}<b>${streak()}</b> jour${streak()>1?"s":""} de suite</div><div class="pill">${ico("plume")}<b>${S.plumes}</b> plume${S.plumes>1?"s":""}</div><div class="pill">${ico("bulb")}<b>${st.hints}</b> indice${st.hints>1?"s":""}</div></div></div></header>
+<main class="wrap">
+<section class="today pop"><div class="head"><div class="badge t-${st.type}">${ico(st.msgId?"plume":st.type)}</div><div><div class="lab">${st.msgId?"Une surprise vous attend":"Le puzzle du jour"}</div><h2>${st.msgId?"Un mot pour vous":esc(T.n)}</h2></div></div>
+<p>${st.msgId?"Quelqu'un vous a laissé un message à reconstruire…":esc(T.d)}</p>
+<span class="chip">❦ Thème du mois : ${esc(monthTheme()[1])}</span>
+<button class="btn ${st.done?"done":""}" id="play">${st.done?ico("check")+" Terminé · revoir la citation":"Commencer"}</button></section>
+<div class="h3"><h3>Votre semaine</h3><span>un jeu différent chaque jour</span></div>
+<div class="week">${days}</div>
+<div class="h3"><h3>Jouer librement</h3><span>sans limite</span></div>
+<div class="list">${Object.entries(TYPES).map(([k,v])=>`<button class="row" data-free="${k}"><div class="badge t-${k}">${ico(k)}</div><div><b>${esc(v.n)}</b><span>${esc(v.d)}</span></div><span class="chev">›</span></button>`).join("")}</div>
+<button class="libcard" id="lib"><b>Ma bibliothèque</b><span>${nb} citation${nb>1?"s":""} · ${na} auteur${na>1?"s":""} découvert${na>1?"s":""}</span>
+<div class="mshelf">${last.length?last.map(id=>{const q=getQ(id);return`<i style="height:${58+hash(id)%30}px;background:${q.msg?"#b5832a":AUTHORS[q.a].c}"></i>`}).join(""):"<em>Vos premiers livres arriveront ici</em>"}</div></button>
+<div class="foot">Fragments · citations d'auteurs classiques</div></main>`;
+$("#play").onclick=()=>{if(st.done)go(()=>renderReveal(st.result||{},true));else startGame(st.type,st.data,"daily")};
+app.querySelectorAll("[data-free]").forEach(b=>b.onclick=()=>{const t=b.dataset.free;startGame(t,pickFor(t,rng(Date.now()+Math.random()),null),"free")});
+$("#lib").onclick=()=>go(()=>renderLibrary("shelf"));
+// appui long sur le titre : messages surprise (cachés)
+const ti=app.querySelector(".hero h1");let lp;const start=()=>{lp=setTimeout(()=>{buzz(40);go(renderSecret)},900)},stop=()=>clearTimeout(lp);
+ti.addEventListener("pointerdown",start);["pointerup","pointerleave","pointercancel"].forEach(e=>ti.addEventListener(e,stop));ti.addEventListener("contextmenu",e=>e.preventDefault());
+}
+
+/* ======================= MOTEUR DE JEU ======================= */
+let G=null;
+function hintsLeft(){return G.mode==="daily"?S.daily[dkey()].hints:G.hints}
+function useHint(){if(hintsLeft()<=0){toast("Plus d'indice pour aujourd'hui");return false}if(G.mode==="daily"){S.daily[dkey()].hints--;save()}else G.hints--;return true}
+function startGame(type,data,mode){G={type,data,mode,hints:3,seed:mode==="daily"?dkey():String(Date.now())};go(renderGame)}
+function renderGame(){
+const T=TYPES[G.type];const isMsg=G.data.qid&&G.data.qid.startsWith("msg-");
+app.innerHTML=`<div class="wrap">${topbar(isMsg?"Un mot pour vous":T.n,G.mode==="daily"?"Puzzle du jour":"Jeu libre")}<p class="instr">${isMsg?"Reconstruisez le message qu'on vous a laissé.":esc(T.d)}</p><div id="ga"></div></div>`;bindBack();
+({fragments:gFrag,grande:gFrag,manquant:gMiss,chiffre:gCrypt,auteurs:gWho,anagramme:gAna})[G.type]();
+}
+function tools(withEdit){return`<div class="tools">${withEdit?`<button id="undo">${ico("undo")} Annuler</button><button id="clear">${ico("clear")} Effacer</button>`:""}<button class="hint" id="hint">${ico("bulb")} Indice (${hintsLeft()})</button></div>`}
+
+/* ---- Fragments & Grande page ---- */
+function cellsOf(text){const cells=[];let w=0;
+text.split(" ").forEach(tok=>{if(tok==="/"){cells.push({br:1});return}
+const m=tok.match(/^([^\p{L}]*)(.*?\p{L})?([^\p{L}]*)$/u);
+cells.push({word:w++,pre:m?m[1]:tok,core:m&&m[2]?m[2]:"",post:m?m[3]:""})});return cells}
+function chunk(core,r,min,max){if(core.length<=max)return[core];const out=[];let i=0;while(i<core.length){const rem=core.length-i;let n=min+Math.floor(r()*(max-min+1));if(rem-n>0&&rem-n<min)n=rem<=max?rem:rem-min;if(n>rem)n=rem;out.push(core.substr(i,n));i+=n}return out}
+function gFrag(){
+if(!G.cells){const q=getQ(G.data.qid);G.q=q;G.cells=cellsOf(q.t);const big=G.type==="grande";const r=rng("f"+q.id+G.seed);
+const tiles=[];G.cells.forEach(c=>{if(c.core)chunk(c.core,r,big?3:2,big?4:3).forEach(p=>tiles.push({txt:p}))});
+G.target=tiles.map(t=>t.txt).join("");G.tiles=shuffleDiff(tiles,r,t=>t.txt).map((t,i)=>Object.assign(t,{id:i}));G.placed=[];G.wrong=false}
+drawFrag()}
+function drawFrag(){
+const fill=G.placed.map(i=>G.tiles[i].txt).join("");let pos=0;
+const html=G.cells.map(c=>{if(c.br)return'<span class="br"></span>';
+const start=pos;let ls="";for(const ch of c.core){const f=fill[pos];ls+=`<span class="l ${f?"f":""}">${f?esc(f):"&nbsp;"}</span>`;pos++}
+const ok=G.wrong&&fill.length>=pos&&fill.slice(start,pos)===G.target.slice(start,pos);
+return`<span class="w ${ok?"ok":""}">${c.pre?`<span class="fx">${esc(c.pre)}</span>`:""}${ls}${c.post?`<span class="fx">${esc(c.post)}</span>`:""}</span>`}).join(" ");
+$("#ga").innerHTML=`<div class="page" id="board">${html}</div>${tools(1)}
+<div class="tiles">${G.tiles.map(t=>`<button class="tile ${G.placed.includes(t.id)?"used":""}" data-t="${t.id}">${esc(t.txt)}</button>`).join("")}</div>`;
+$("#ga").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{G.placed.push(+b.dataset.t);G.wrong=false;checkFrag()});
+$("#undo").onclick=()=>{G.placed.pop();G.wrong=false;drawFrag()};
+$("#clear").onclick=()=>{G.placed=[];G.wrong=false;drawFrag()};
+$("#hint").onclick=()=>{if(!useHint())return;
+let keep=[],off=0;for(const i of G.placed){const t=G.tiles[i].txt;if(G.target.startsWith(t,off)){keep.push(i);off+=t.length}else break}
+const best=G.tiles.filter(t=>!keep.includes(t.id)&&G.target.startsWith(t.txt,off)).sort((a,b)=>b.txt.length-a.txt.length)[0];
+G.placed=keep;if(best)G.placed.push(best.id);G.wrong=false;checkFrag()}}
+function checkFrag(){const fill=G.placed.map(i=>G.tiles[i].txt).join("");
+if(fill.length===G.target.length){if(fill===G.target){drawFrag();return win([G.q.id])}G.wrong=true;drawFrag();shake($("#board"));toast("Presque ! Les mots en vert sont bien placés.");return}drawFrag()}
+
+/* ---- Le mot manquant ---- */
+function gMiss(){
+if(!G.q){G.q=qById(G.data.qid);G.opts=shuffle(G.q.mm,rng("m"+G.q.id+G.seed));G.out=[]}
+const ans=G.q.mm[0];const re=new RegExp("(^|[^\\p{L}])("+ans+")(?=[^\\p{L}]|$)","gu");
+const txt=fmt(G.q.t.replace(re,"$1§")).replace(/§/g,`<span class="blank">${G.solved?esc(ans):"&nbsp;"}</span>`);
+$("#ga").innerHTML=`<div class="page" id="board" style="line-height:1.65;font-style:italic">« ${txt} »</div>
+<div class="opts">${G.opts.map(o=>`<button class="opt ${G.out.includes(o)?"no":""} ${G.solved&&o===ans?"yes":""}" data-o="${esc(o)}">${esc(o)}</button>`).join("")}</div>${tools(0)}`;
+$("#ga").querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{if(G.solved)return;const o=b.dataset.o;
+if(o===ans){G.solved=1;gMiss();buzz(30);setTimeout(()=>win([G.q.id]),700)}else{G.out.push(o);shake(b);setTimeout(gMiss,400)}});
+$("#hint").onclick=()=>{const left=G.opts.filter(o=>o!==ans&&!G.out.includes(o));if(!left.length||!useHint())return;G.out.push(left[0]);gMiss()}}
+
+/* ---- La citation chiffrée ---- */
+const AZ="ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+function gCrypt(){
+if(!G.q){G.q=qById(G.data.qid);const r=rng("c"+G.q.id+G.seed);let perm;do{perm=shuffle(AZ,r)}while(AZ.some((c,i)=>perm[i]===c));
+G.enc={};G.dec={};AZ.forEach((c,i)=>{G.enc[c]=perm[i];G.dec[perm[i]]=c});G.p=norm(plain(G.q.t));G.guess={};G.given=new Set();
+const used=[...new Set(G.p.replace(/[^A-Z]/g,""))];const freq=c=>G.p.split(c).length;
+shuffle(used,r).sort((a,b)=>freq(b)-freq(a)).slice(0,2).forEach(c=>{G.guess[G.enc[c]]=c;G.given.add(G.enc[c])});G.sel=firstOpen()}
+drawCrypt()}
+function firstOpen(){for(const ch of G.p){if(/[A-Z]/.test(ch)&&!G.guess[G.enc[ch]])return G.enc[ch]}return null}
+function drawCrypt(bad){
+const html=G.p.split(" ").map(w=>`<span class="cw">${[...w].map(ch=>{if(!/[A-Z]/.test(ch))return`<span class="cfix">${esc(ch)}</span>`;const k=G.enc[ch],g=G.guess[k]||"";
+return`<button class="cc ${G.sel===k?"sel":""} ${G.given.has(k)?"given":""} ${bad&&g&&g!==ch?"bad":""}" data-k="${k}"><span class="g">${g||"&nbsp;"}</span><span class="k">${k}</span></button>`}).join("")}</span>`).join("");
+const usedP=new Set(Object.values(G.guess));
+$("#ga").innerHTML=`<div class="page" id="board" style="line-height:1.2;text-align:left;padding-top:28px">${html}</div>
+<div class="kb">${["AZERTYUIOP","QSDFGHJKLM","WXCVBN"].map((r,i)=>`<div class="kr">${[...r].map(c=>`<button class="key ${usedP.has(c)?"used":""}" data-key="${c}">${c}</button>`).join("")}${i===2?'<button class="key wide" data-key="⌫">Effacer</button>':""}</div>`).join("")}</div>${tools(0)}`;
+$("#ga").querySelectorAll("[data-k]").forEach(b=>b.onclick=()=>{G.sel=b.dataset.k;drawCrypt()});
+$("#ga").querySelectorAll("[data-key]").forEach(b=>b.onclick=()=>{if(!G.sel||G.given.has(G.sel))return;const c=b.dataset.key;
+if(c==="⌫"){delete G.guess[G.sel];return drawCrypt()}
+for(const k in G.guess)if(G.guess[k]===c&&!G.given.has(k))delete G.guess[k];
+G.guess[G.sel]=c;G.sel=firstOpen()||G.sel;checkCrypt()});
+$("#hint").onclick=()=>{const wrong=[...G.p].find(ch=>/[A-Z]/.test(ch)&&G.guess[G.enc[ch]]!==ch);if(!wrong||!useHint())return;
+const k=G.sel&&!G.given.has(G.sel)&&G.guess[G.sel]!==G.dec[G.sel]&&G.p.includes(G.dec[G.sel])?G.sel:G.enc[wrong];const pl=G.dec[k];
+for(const x in G.guess)if(G.guess[x]===pl)delete G.guess[x];G.guess[k]=pl;G.given.add(k);G.sel=firstOpen();checkCrypt()}}
+function checkCrypt(){const L=[...G.p].filter(ch=>/[A-Z]/.test(ch));
+if(L.every(ch=>G.guess[G.enc[ch]])){if(L.every(ch=>G.guess[G.enc[ch]]===ch)){G.sel=null;drawCrypt();return win([G.q.id])}drawCrypt(true);shake($("#board"));toast("Quelques lettres (en rouge) ne sont pas les bonnes.");return}drawCrypt()}
+
+/* ---- Qui a écrit ça ? ---- */
+function gWho(){
+if(!G.qs){G.qs=G.data.qids.map(qById);G.au=shuffle(G.qs.map(q=>q.a),rng("w"+G.seed+G.data.qids.join()));G.as={};G.lock=new Set();G.sel=0}
+$("#ga").innerHTML=`<div class="qcards" id="board">${G.qs.map((q,i)=>`<button class="qc ${G.sel===i?"sel":""} ${G.lock.has(i)?"lock":""}" data-q="${i}">« ${fmt(q.t)} »<span class="who">${G.as[i]?"— "+esc(AUTHORS[G.as[i]].n):G.sel===i?"→ choisissez son auteur":"— ?"}</span></button>`).join("")}</div>
+<div class="auths">${G.au.map(a=>`<button data-a="${a}" class="${Object.values(G.as).includes(a)?"used":""}">${esc(AUTHORS[a].n)}</button>`).join("")}</div>${tools(0)}`;
+$("#ga").querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{const i=+b.dataset.q;if(G.lock.has(i))return;G.sel=i;gWho()});
+$("#ga").querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>{if(G.sel==null)return;const a=b.dataset.a;
+for(const k in G.as)if(G.as[k]===a&&!G.lock.has(+k))delete G.as[k];G.as[G.sel]=a;
+const next=[0,1,2].find(i=>!G.as[i]);G.sel=next===undefined?null:next;
+if(Object.keys(G.as).length===3){G.qs.forEach((q,i)=>{if(G.as[i]===q.a)G.lock.add(i);else delete G.as[i]});
+if(G.lock.size===3){gWho();return setTimeout(()=>win(G.qs.map(q=>q.id)),600)}G.sel=[0,1,2].find(i=>!G.lock.has(i));gWho();shake($("#board"));toast(G.lock.size?"Pas tout à fait : les bonnes paires sont en vert.":"Aucune paire juste… essayez encore !");return}
+gWho()});
+$("#hint").onclick=()=>{const i=[0,1,2].find(i=>!G.lock.has(i));if(i===undefined||!useHint())return;const a=G.qs[i].a;for(const k in G.as)if(G.as[k]===a)delete G.as[k];G.as[i]=a;G.lock.add(i);
+G.sel=[0,1,2].find(j=>!G.lock.has(j)&&!G.as[j]);if(G.lock.size===3){gWho();return setTimeout(()=>win(G.qs.map(q=>q.id)),600)}gWho()}}
+
+/* ---- L'anagramme ---- */
+function gAna(){
+if(!G.T){G.T=TITLES[G.data.ti];const up=G.T.t.toUpperCase();G.target=[...up].filter(c=>/\p{L}/u.test(c));
+G.tiles=shuffleDiff(G.target.map(c=>({c})),rng("a"+G.data.ti+G.seed),t=>t.c).map((t,i)=>Object.assign(t,{id:i}));G.placed=[]}
+const fill=G.placed.map(i=>G.tiles[i].c);let k=0;
+const words=G.T.t.toUpperCase().split(" ").map(w=>`<span class="w">${[...w].map(ch=>{if(!/\p{L}/u.test(ch))return`<span class="fx">${esc(ch)}</span>`;const f=fill[k++];return`<span class="l ${f?"f":""}">${f||"&nbsp;"}</span>`}).join("")}</span>`).join(" ");
+$("#ga").innerHTML=`<div class="page" id="board"><div style="font-size:17px;color:var(--muted);font-style:italic;line-height:1.4;margin-bottom:12px">${esc(G.T.k)}</div>${words}</div>${tools(1)}
+<div class="tiles">${G.tiles.map(t=>`<button class="tile ${G.placed.includes(t.id)?"used":""}" data-t="${t.id}">${t.c}</button>`).join("")}</div>`;
+$("#ga").querySelectorAll("[data-t]").forEach(b=>b.onclick=()=>{G.placed.push(+b.dataset.t);checkAna()});
+$("#undo").onclick=()=>{G.placed.pop();gAna()};$("#clear").onclick=()=>{G.placed=[];gAna()};
+$("#hint").onclick=()=>{let keep=[];for(const i of G.placed){if(G.tiles[i].c===G.target[keep.length])keep.push(i);else break}
+const nx=G.tiles.find(t=>!keep.includes(t.id)&&t.c===G.target[keep.length]);if(!nx||!useHint())return;G.placed=keep.concat(nx.id);checkAna()}}
+function checkAna(){const f=G.placed.map(i=>G.tiles[i].c);if(f.length===G.target.length){if(f.join("")===G.target.join("")){gAna();return winAna()}gAna();shake($("#board"));toast("Ce n'est pas encore le bon titre.");return}gAna()}
+
+/* ======================= VICTOIRE ======================= */
+function finishDaily(result){if(G.mode!=="daily")return;const st=S.daily[dkey()];if(!st.done){st.done=true;st.result=result;S.plumes++;save()}}
+function showReveal(res){finishDaily(res);stack.pop();go(()=>renderReveal(res))}
+function win(ids){
+buzz([20,60,20]);ids.forEach(id=>{if(!S.solved[id])S.solved[id]=dkey()+"-"+Date.now()});save();
+const q=getQ(ids[0]);
+if(ids.length===1&&q&&!q.msg){
+const r=rng("b"+q.id+G.seed);const ch=shuffle([q.a,...shuffle(Object.keys(AUTHORS).filter(a=>a!==q.a),r).slice(0,2)],r);
+modal(`<div style="text-align:center"><div style="color:var(--gold);font-size:22px">✦ Bravo ! ✦</div><p style="margin:6px 0 2px;color:var(--muted)">Question bonus pour une plume</p><h3 style="margin:0 0 14px;font-size:25px">Qui a écrit cette phrase ?</h3>
+<div class="auths" style="flex-direction:column">${ch.map(a=>`<button data-b="${a}">${esc(AUTHORS[a].n)}</button>`).join("")}</div></div>`);
+$("#modal").querySelectorAll("[data-b]").forEach(b=>b.onclick=()=>{const good=b.dataset.b===q.a;if(good){S.plumes++;save()}closeModal();toast(good?"Bien vu ! +1 plume":"C'était "+AUTHORS[q.a].n);showReveal({ids,bonus:good})})}
+else{if(ids.length>1){S.plumes++;save();toast("Bravo ! +1 plume")}showReveal({ids})}}
+function winAna(){buzz([20,60,20]);S.ana[G.data.ti]=dkey();S.plumes++;save();toast("Bravo ! +1 plume");showReveal({ana:G.data.ti})}
+function renderReveal(res,review){
+let body="";
+if(res.ana!=null){const T=TITLES[res.ana],A=AUTHORS[T.a];body=`<blockquote style="font-style:normal;font-weight:600">${esc(T.t)}</blockquote><div class="by">${esc(A.n)}</div><div class="work">${esc(T.k)}</div><div class="ctx"><b>L'auteur</b>${esc(A.b)}</div><span class="gain">${ico("check")} ${esc(A.n)} rejoint vos auteurs</span>`}
+else if(res.ids&&res.ids.length>1){body=res.ids.map(id=>{const q=qById(id);return`<blockquote style="font-size:21px">« ${fmt(q.t)} »</blockquote><div class="by" style="margin-top:8px">${esc(AUTHORS[q.a].n)}</div><div class="work">${esc(q.o)}</div>`}).join('<div class="sep">· · ·</div>')+`<span class="gain">${ico("check")} Trois citations rangées dans votre bibliothèque</span>`}
+else if(res.ids){const q=getQ(res.ids[0]);if(!q)body='<p class="empty">Ce message a été supprimé.</p>';else if(q.msg)body=`<blockquote>« ${fmt(q.t)} »</blockquote><div class="by">${q.sig?"— "+esc(q.sig):""}</div><span class="gain">${ico("check")} Rangé dans votre bibliothèque</span>`;
+else body=`<blockquote>« ${fmt(q.t)} »</blockquote><div class="by">${esc(AUTHORS[q.a].n)}</div><div class="work">${esc(q.o)}</div><div class="ctx"><b>Le saviez-vous ?</b>${esc(q.x)}</div><span class="gain">${ico("check")} Ajoutée à votre bibliothèque</span>`}
+app.innerHTML=`<div class="wrap">${topbar(review?"Citation du jour":"Trouvé !")}<div style="height:30px"></div><div class="reveal pop"><div class="mark">«</div>${body}</div><button class="btn" id="h">Retour à l'accueil</button></div>`;bindBack();$("#h").onclick=home}
+
+/* ======================= BIBLIOTHÈQUE ======================= */
+function unlockedAuthors(){const s=new Set();Object.keys(S.solved).forEach(id=>{const q=qById(id);if(q)s.add(q.a)});Object.keys(S.ana).forEach(i=>{const T=TITLES[i];if(T)s.add(T.a)});return[...s]}
+function renderLibrary(tab){
+const ids=Object.keys(S.solved).filter(id=>getQ(id)).sort((a,b)=>S.solved[a]<S.solved[b]?-1:1);
+const un=unlockedAuthors();let inner="";
+if(tab==="shelf"){if(!ids.length)inner='<div class="bookcase"><p class="empty">Vos étagères sont encore vides.<br>Chaque citation trouvée y prendra sa place.</p></div>';
+else{const rows=[];for(let i=0;i<ids.length;i+=8)rows.push(ids.slice(i,i+8));
+inner=`<div class="bookcase">${rows.map(r=>`<div class="shelf">${r.map(id=>{const q=getQ(id),A=q.msg?null:AUTHORS[q.a];
+return`<button class="book" data-id="${id}" style="height:${110+hash(id)%40}px;background:${A?A.c:"#b5832a"}">${esc(A?A.n.split(" ").pop():"Un mot doux")}</button>`}).join("")}</div>`).join("")}</div>`}}
+else inner=`<div class="agrid">${Object.entries(AUTHORS).sort((a,b)=>un.includes(b[0])-un.includes(a[0])).map(([k,A])=>un.includes(k)?`<button class="ac" data-a="${k}"><div class="ini" style="background:${A.c}">${initials(A.n)}</div><div><b>${esc(A.n)}</b><span>${A.d}</span></div></button>`:`<div class="ac lockd"><div class="ini">?</div><div><b>À découvrir</b></div></div>`).join("")}</div>`;
+app.innerHTML=`<div class="wrap">${topbar("Ma bibliothèque")}<div class="tabs"><button data-tab="shelf" class="${tab==="shelf"?"on":""}">Étagères (${ids.length})</button><button data-tab="auth" class="${tab!=="shelf"?"on":""}">Auteurs (${un.length}/${Object.keys(AUTHORS).length})</button></div>${inner}</div>`;
+bindBack();
+app.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{stack[stack.length-1]=()=>renderLibrary(b.dataset.tab);renderLibrary(b.dataset.tab)});
+app.querySelectorAll("[data-id]").forEach(b=>b.onclick=()=>{const q=getQ(b.dataset.id);
+modal(`<div style="text-align:center"><div style="color:var(--gold);font-size:30px;line-height:1">«</div><blockquote style="margin:6px 0 0;font-size:23px;font-style:italic;line-height:1.35">${fmt(q.t)}</blockquote><div class="by" style="margin-top:12px;color:var(--blue);font-weight:600">${q.msg?(q.sig?"— "+esc(q.sig):""):esc(AUTHORS[q.a].n)}</div>${q.msg?"":`<div class="work" style="color:var(--muted);font-style:italic;font-size:16px">${esc(q.o)}</div><div class="ctx"><b>Le saviez-vous ?</b>${esc(q.x)}</div>`}<button class="btn ghost" id="mc">Fermer</button></div>`);$("#mc").onclick=closeModal});
+app.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>go(()=>renderAuthor(b.dataset.a)))}
+function renderAuthor(k){const A=AUTHORS[k];const qs=QUOTES.filter(q=>q.a===k&&S.solved[q.id]);
+app.innerHTML=`<div class="wrap">${topbar("Portrait")}<div class="adet pop"><div class="ini" style="background:${A.c}">${initials(A.n)}</div><h2>${esc(A.n)}</h2><div class="dates">${A.d}</div><p>${esc(A.b)}</p><p class="works">${esc(A.w)}</p>
+<div class="h3"><h3>Vos citations</h3><span>${qs.length}</span></div><div class="qlist">${qs.length?qs.map(q=>`<blockquote>« ${fmt(q.t)} »<br><small style="color:var(--muted);font-style:normal">${esc(q.o)}</small></blockquote>`).join(""):'<p class="empty">Découvert grâce à une anagramme.</p>'}</div></div></div>`;bindBack()}
+
+/* ======================= MESSAGES SURPRISE ======================= */
+function renderSecret(){
+const list=S.messages.slice().sort((a,b)=>a.date<b.date?-1:1);
+app.innerHTML=`<div class="wrap">${topbar("Messages surprise","Espace caché")}<p style="font-size:17px;color:var(--muted)">Écrivez une phrase et choisissez un jour : ce jour-là, elle remplacera le puzzle du jour et il faudra la reconstruire. Les messages sont gardés sur ce téléphone.</p>
+<form id="f" class="card"><label class="field"><span>Le message (une ou deux phrases)</span><textarea id="mt" rows="3" maxlength="160" required></textarea></label>
+<label class="field"><span>Signature</span><input id="ms" maxlength="40" placeholder="Ton fils, ta fille…"></label>
+<label class="field"><span>Jour</span><input id="md" type="date" value="${dkey()}" required></label><button class="btn" type="submit">Enregistrer</button></form>
+<div class="h3"><h3>Messages prévus</h3><span>${list.length}</span></div>${list.length?list.map(m=>`<div class="msg"><div class="d">${cap(new Date(m.date+"T12:00").toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"}))}</div>« ${esc(m.text)} » ${m.sig?"<i>— "+esc(m.sig)+"</i>":""}
+<div class="rowb"><button data-try="${m.id}">Essayer</button><button data-del="${m.id}">Supprimer</button></div></div>`).join(""):'<p class="empty">Aucun message pour l\'instant.</p>'}</div>`;
+bindBack();
+$("#f").onsubmit=e=>{e.preventDefault();const text=$("#mt").value.trim().replace(/\s+/g," "),date=$("#md").value;
+if(letters(text)<6)return toast("Le message est un peu court.");if(!date)return toast("Choisissez un jour.");
+S.messages=S.messages.filter(m=>m.date!==date);S.messages.push({id:"msg-"+Date.now(),text,sig:$("#ms").value.trim(),date});save();toast("Message enregistré");renderSecret()};
+app.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{S.messages=S.messages.filter(m=>m.id!==b.dataset.del);delete S.solved[b.dataset.del];save();renderSecret()});
+app.querySelectorAll("[data-try]").forEach(b=>b.onclick=()=>startGame("fragments",{qid:b.dataset.try},"free"))}
+
+/* ---- barre de défilement ---- */
+const sbar=$("#sbar");let sbT;
+function updBar(){const vh=innerHeight,sh=document.documentElement.scrollHeight;if(sh<=vh+2){sbar.classList.remove("on");return}
+const th=Math.max(44,vh*vh/sh),top=scrollY/(sh-vh)*(vh-th-8)+4;sbar.style.height=th+"px";sbar.style.transform=`translateY(${top}px)`;
+sbar.classList.add("on");clearTimeout(sbT);sbT=setTimeout(()=>sbar.classList.remove("on"),900)}
+addEventListener("scroll",updBar,{passive:true});addEventListener("resize",updBar);
+
+home();
+}
+</script>
+</body>
+</html>
